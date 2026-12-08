@@ -1,0 +1,52 @@
+[
+  {
+    "file": "Markdig.dll",
+    "package": "Markdig",
+    "version": "1.4.0",
+    "framework": "net462",
+    "license": "BSD-2-Clause",
+    "bytes": 513024,
+    "sha256": "f76fd19cf08329f92e9159082adb31d2b494e02817bc8c8bcec5b761ff99a77e",
+    "source": "https://api.nuget.org/v3-flatcontainer/markdig/1.4.0/markdig.1.4.0.nupkg"
+  },
+  {
+    "file": "System.Buffers.dll",
+    "package": "System.Buffers",
+    "version": "4.6.1",
+    "framework": "net462",
+    "license": "MIT",
+    "bytes": 23816,
+    "sha256": "2d78d770c9cb997199154ae8c018b9f1d1efbc86729f7264dde6dbad2a12cac3",
+    "source": "https://api.nuget.org/v3-flatcontainer/system.buffers/4.6.1/system.buffers.4.6.1.nupkg"
+  },
+  {
+    "file": "System.Memory.dll",
+    "package": "System.Memory",
+    "version": "4.6.3",
+    "framework": "net462",
+    "license": "MIT",
+    "bytes": 145200,
+    "sha256": "d5e8e4866f9cfa66f7765660f84b210198893e55335487afe5ebda342c0e913d",
+    "source": "https://api.nuget.org/v3-flatcontainer/system.memory/4.6.3/system.memory.4.6.3.nupkg"
+  },
+  {
+    "file": "System.Numerics.Vectors.dll",
+    "package": "System.Numerics.Vectors",
+    "version": "4.6.1",
+    "framework": "net462",
+    "license": "MIT",
+    "bytes": 110344,
+    "sha256": "20c2fa81b8c70d651099d762954f285fd4f942e63b2d7217c145dab8d4b2f4c9",
+    "source": "https://api.nuget.org/v3-flatcontainer/system.numerics.vectors/4.6.1/system.numerics.vectors.4.6.1.nupkg"
+  },
+  {
+    "file": "System.Runtime.CompilerServices.Unsafe.dll",
+    "package": "System.Runtime.CompilerServices.Unsafe",
+    "version": "6.1.2",
+    "framework": "net462",
+    "license": "MIT",
+    "bytes": 19256,
+    "sha256": "08cbd7278b66f1e68425a82d4b97181a4130d93e3dd91831407aba7212ccdacf",
+    "source": "https://api.nuget.org/v3-flatcontainer/system.runtime.compilerservices.unsafe/6.1.2/system.runtime.compilerservices.unsafe.6.1.2.nupkg"
+  }
+]

@@ -1,0 +1,27 @@
+name: Tests
+on:
+  pull_request:
+    branches: [develop, main]
+permissions:
+  contents: read
+jobs:
+  windows-powershell:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check whitespace
+        shell: powershell
+        run: git diff --check
+      - name: Run all suites on Windows PowerShell 5.1
+        shell: powershell
+        run: '& powershell.exe -STA -NoProfile -File .\tests\run.ps1; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }'
+  powershell-7-smoke:
+    # PS 5.1 sigue siendo la plataforma; esto detecta diferencias de PS 7 en el entrypoint y el despacho.
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Entrypoint smoke on PowerShell 7
+        shell: pwsh
+        run: '& pwsh -NoProfile -File .\tests\smoke.ps1; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }'

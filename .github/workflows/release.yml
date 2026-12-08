@@ -1,0 +1,225 @@
+# Publica la version declarada en scripts/maestro.ps1.
+# El candidato es siempre github.sha: ni workflow_dispatch ni el ref de una rama
+# pueden publicar una version de otro commit.
+
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maestro-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish Maestro
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    env:
+      CANDIDATE_SHA: ${{ github.sha }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: true
+
+      - name: Validate candidate
+        id: gate
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Set-Gate([string]$Name, [string]$Value) {
+            [System.IO.File]::AppendAllText($env:GITHUB_OUTPUT, "$Name=$Value`n")
+          }
+          function Get-CandidateVersion {
+            $path = Join-Path (Get-Location) 'scripts\maestro.ps1'
+            if (-not (Test-Path -LiteralPath $path)) { throw "No esta scripts/maestro.ps1 en el candidato." }
+            $text = [System.IO.File]::ReadAllText($path)
+            $hits = [regex]::Matches($text, "(?m)^[ \t]*\`$script:MaestroVersion\s*=\s*'([^']*)'")
+            if ($hits.Count -ne 1) { throw "MaestroVersion debe definirse una sola vez. Encontre $($hits.Count)." }
+            $version = $hits[0].Groups[1].Value.Trim()
+            if (-not $version) { throw "MaestroVersion esta vacia." }
+            if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "MaestroVersion no es X.Y.Z: $version" }
+            return $version
+          }
+          function Get-RemoteTagCommit([string]$Tag) {
+            $raw = & git ls-remote --tags origin "refs/tags/$Tag"
+            if ($LASTEXITCODE -ne 0) { throw "No pude consultar refs/tags/$Tag." }
+            $pattern = '^[0-9a-fA-F]{40}\s+refs/tags/' + [regex]::Escape($Tag) + '$'
+            $found = $false
+            foreach ($line in @($raw -split "`r?`n")) {
+              if ($line.Trim() -match $pattern) { $found = $true }
+            }
+            if (-not $found) { return $null }
+            $commit = & gh api "repos/$($env:GH_REPO)/commits/$Tag" --jq .sha
+            if ($LASTEXITCODE -ne 0) { throw "El tag $Tag existe, pero no pude resolver su commit." }
+            $commit = (@($commit) -join "`n").Trim().ToLower()
+            if ($commit -notmatch '^[0-9a-f]{40}$') { throw "Commit inesperado para ${Tag}: $commit" }
+            return $commit
+          }
+          function Get-MaestroRelease([string]$Tag) {
+            $prev = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            $json = & gh release view $Tag --repo $env:GH_REPO --json tagName,isDraft,isPrerelease,url,targetCommitish 2>&1
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = $prev
+            $text = (@($json) | ForEach-Object { "$_" }) -join "`n"
+            if ($code -ne 0) {
+              if ($text -match 'release not found') {
+                # Actions cierra el step con exit $LASTEXITCODE. La release ausente es esperada.
+                $global:LASTEXITCODE = 0
+                return $null
+              }
+              throw "No pude consultar la release ${Tag}: $text"
+            }
+            $text = $text.Trim()
+            if (-not $text) { return $null }
+            return ($text | ConvertFrom-Json)
+          }
+
+          $sha = $env:CANDIDATE_SHA.Trim().ToLower()
+          if ($sha -notmatch '^[0-9a-f]{40}$') { throw "SHA candidato invalido." }
+          $head = (& git rev-parse HEAD).Trim().ToLower()
+          if ($LASTEXITCODE -ne 0 -or $head -ne $sha) { throw "HEAD $head no es el candidato $sha." }
+          $version = Get-CandidateVersion
+          $tag = "v$version"
+          Write-Output "SHA: $sha"
+          Write-Output "Version: $version"
+          $tagged = Get-RemoteTagCommit $tag
+          $release = Get-MaestroRelease $tag
+          $action = 'publish'
+          if ($tagged -and $tagged -ne $sha) {
+            throw "El tag $tag ya existe y apunta a $tagged, no a $sha. No se mueve ni se borra."
+          }
+          if (-not $tagged -and $release) {
+            throw "Hay una release $tag pero el tag no existe. No se crea otro tag ni se borra la release."
+          }
+          if ($tagged -eq $sha -and $release) {
+            $target = [string]$release.targetCommitish
+            if ($release.tagName -ne $tag -or $release.isDraft -or $release.isPrerelease) {
+              throw "La release de $tag no es una release normal de este tag. No se modifica."
+            }
+            if ($target -match '^[0-9a-fA-F]{40}$' -and $target.ToLower() -ne $sha) {
+              throw "La release $tag declara $target, no $sha. No se modifica."
+            }
+            $action = 'skip'
+            Write-Output "Ya publicado: $tag en $sha. No se crean duplicados."
+          } elseif ($tagged -eq $sha) {
+            $action = 'release'
+            Write-Output "El tag $tag ya apunta a este SHA. Falta la release."
+          } else {
+            Write-Output "Candidato nuevo: $tag"
+          }
+          Set-Gate 'action' $action
+          Set-Gate 'version' $version
+          Set-Gate 'tag' $tag
+
+      - name: Check diff
+        if: success() && steps.gate.outputs.action != 'skip'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sha = $env:CANDIDATE_SHA.Trim().ToLower()
+          & git diff --check
+          if ($LASTEXITCODE -ne 0) { throw "git diff --check encontro problemas en el arbol." }
+          & git rev-parse --verify --quiet "${sha}^" | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            & git diff --check "${sha}^" $sha
+            if ($LASTEXITCODE -ne 0) { throw "git diff --check encontro problemas en el commit candidato." }
+          } else {
+            # El primer commit no tiene padre. Ese exit 1 no es un fallo del candidato.
+            $global:LASTEXITCODE = 0
+          }
+
+      - name: Suites
+        if: success() && steps.gate.outputs.action != 'skip'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & powershell.exe -STA -NoProfile -File .\tests\run.ps1
+          if ($LASTEXITCODE -ne 0) { throw "Fallo tests/run.ps1 con codigo $LASTEXITCODE." }
+
+      - name: Tag candidate
+        if: success() && steps.gate.outputs.action == 'publish'
+        env:
+          MAESTRO_TAG: ${{ steps.gate.outputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-CandidateVersion {
+            $path = Join-Path (Get-Location) 'scripts\maestro.ps1'
+            $text = [System.IO.File]::ReadAllText($path)
+            $hits = [regex]::Matches($text, "(?m)^[ \t]*\`$script:MaestroVersion\s*=\s*'([^']*)'")
+            if ($hits.Count -ne 1) { throw "MaestroVersion debe definirse una sola vez. Encontre $($hits.Count)." }
+            $version = $hits[0].Groups[1].Value.Trim()
+            if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "MaestroVersion no es X.Y.Z: $version" }
+            return $version
+          }
+          $sha = $env:CANDIDATE_SHA.Trim().ToLower()
+          $head = (& git rev-parse HEAD).Trim().ToLower()
+          if ($LASTEXITCODE -ne 0 -or $head -ne $sha) { throw "HEAD $head no es el candidato $sha." }
+          $version = Get-CandidateVersion
+          $tag = "v$version"
+          if ($tag -ne $env:MAESTRO_TAG) { throw "El tag recalculado $tag no coincide con $($env:MAESTRO_TAG)." }
+          & git config user.name "github-actions[bot]"
+          & git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          & git tag -a $tag $sha -m "Maestro $version"
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo crear el tag $tag." }
+          $peeled = (& git rev-parse "${tag}^{}").Trim().ToLower()
+          if ($LASTEXITCODE -ne 0 -or $peeled -ne $sha) { throw "El tag local $tag no apunta a $sha." }
+          & git push origin "refs/tags/$tag"
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo empujar $tag. No se uso --force y no se borro nada." }
+
+      - name: GitHub Release
+        if: success() && (steps.gate.outputs.action == 'publish' || steps.gate.outputs.action == 'release')
+        env:
+          MAESTRO_TAG: ${{ steps.gate.outputs.tag }}
+          MAESTRO_VERSION: ${{ steps.gate.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sha = $env:CANDIDATE_SHA.Trim().ToLower()
+          $tag = $env:MAESTRO_TAG
+          $version = $env:MAESTRO_VERSION
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Tag inesperado: $tag" }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Version inesperada: $version" }
+          & gh release create $tag --repo $env:GH_REPO --title "Maestro $version" --generate-notes --target $sha --verify-tag
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo crear la release $tag. El tag, si ya existe, no se borro." }
+
+      - name: Verify publication
+        if: success()
+        env:
+          MAESTRO_TAG: ${{ steps.gate.outputs.tag }}
+          MAESTRO_VERSION: ${{ steps.gate.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sha = $env:CANDIDATE_SHA.Trim().ToLower()
+          $tag = $env:MAESTRO_TAG
+          $version = $env:MAESTRO_VERSION
+          $commit = & gh api "repos/$($env:GH_REPO)/commits/$tag" --jq .sha
+          if ($LASTEXITCODE -ne 0) { throw "No pude leer refs/tags/$tag. No se borro tag ni release." }
+          $commit = (@($commit) -join "`n").Trim().ToLower()
+          if ($commit -ne $sha) { throw "refs/tags/$tag apunta a $commit, no a $sha. No se borro tag ni release." }
+          $json = & gh release view $tag --repo $env:GH_REPO --json tagName,isDraft,isPrerelease,url,targetCommitish
+          if ($LASTEXITCODE -ne 0) { throw "No existe la release $tag. No se borro el tag." }
+          $release = (@($json) -join "`n").Trim() | ConvertFrom-Json
+          $target = [string]$release.targetCommitish
+          if ($release.tagName -ne $tag -or $release.isDraft -or $release.isPrerelease) {
+            throw "La release no es la release normal de $tag. No se borro nada."
+          }
+          if ($target -match '^[0-9a-fA-F]{40}$' -and $target.ToLower() -ne $sha) {
+            throw "La release declara $target, no $sha. No se borro nada."
+          }
+          Write-Output "version: $version"
+          Write-Output "sha: $sha"
+          Write-Output "tag: $tag"
+          Write-Output "release: $($release.url)"

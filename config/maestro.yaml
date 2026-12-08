@@ -1,0 +1,53 @@
+# Lo lee scripts/maestro.ps1.
+# Precedencia: defaults internos, despues este archivo, despues los argumentos de la CLI.
+# version es la marca de esta politica, no la version de la CLI (maestro --version).
+
+version: 0.1
+
+driver:
+  default: codex
+
+reasoning:
+  # default (low, medium, high, xhigh) se envia solo a Codex. adaptive y max aun no cambian nada.
+  default: medium
+  adaptive: false
+  max: high
+
+subagents:
+  # Maestro planifica investigaciones independientes y coordina workers de solo lectura.
+  # preferred: driver (codex/claude), alias Claude o slug/familia Codex verificado; si falta, registra el fallback.
+  enabled: true
+  preferred: luna
+  max_parallel: 3
+
+review:
+  driver: codex
+
+repository:
+  autodetect: true
+
+routing:
+  preferred_cross_family_review: true
+  max_review_rounds: 2
+
+implement:
+  # test_command es explicito. Sin el, tests_status queda not_configured.
+  # test_command: pytest -q
+  test_timeout_sec: 120
+
+claude:
+  lead: opus
+  implement: sonnet
+  explore: haiku
+  review: opus
+
+openai:
+  # auto = no pasar -m. preferred_family no se envia a la CLI.
+  default_model: auto
+  preferred_family: sol
+
+rules:
+  one_driver_per_task: true
+  no_repo_writes: true
+  no_auto_merge_tag_release: true
+  stop_for_human: true

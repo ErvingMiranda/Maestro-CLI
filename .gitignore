@@ -1,0 +1,16 @@
+# Context packs y salida local. No versionar trabajo temporal.
+/runtime/*
+!/runtime/.gitkeep
+
+# Secretos. Este repo no debe guardarlos.
+.env
+.env.*
+*.pem
+*.key
+*credentials*
+*token*
+*secret*
+
+# Basura local
+*.log
+*.tmp

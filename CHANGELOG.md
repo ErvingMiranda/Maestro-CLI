@@ -1,6 +1,6 @@
 # Cambios
 
-## Pendiente de publicación
+## 0.9.0
 
 - La aplicación de Windows reúne Inicio, Academia y las herramientas de Maestro en una navegación común.
 - Academia incluye una demo local y conexión a Moodle. Permite consultar tareas, revisar el estado de una entrega y descargar adjuntos y archivos de entregas confirmadas según los permisos. La edición grupal se completa en Moodle.

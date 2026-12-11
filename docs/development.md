@@ -31,10 +31,10 @@ Ninguna suite lanza un agente real ni el probe real. Todas usan un runtime tempo
 
 ## Releases
 
-Un push a `main` publica la versión de ese commit. La fuente es `$script:MaestroVersion` en `scripts/maestro.ps1`; el campo `version` de `config/maestro.yaml` no cuenta, porque es la versión del esquema.
+El workflow **Release** se ejecuta al hacer push a `main` e intenta publicar la versión de ese commit. La fuente es `$script:MaestroVersion` en `scripts/maestro.ps1`; el campo `version` de `config/maestro.yaml` no cuenta, porque es la versión del esquema.
 
 ```text
 PR a main → pruebas de publicación → tag anotado vX.Y.Z → GitHub Release
 ```
 
-El checkout, las pruebas, el tag y la release quedan en el SHA de ese push. Normalmente no se crea el tag a mano: antes de mergear a `main`, deja `X.Y.Z` escrito en el commit. Si `vX.Y.Z` ya apunta a otro SHA, la publicación se detiene y no mueve el tag. La release ofrece el código fuente. Antes de promover un candidato, verifica el SHA de `main` y el tag previsto. Si el remoto avanzó, integra el cambio remoto y repite las pruebas sobre el candidato resultante. [Instalación](install.md#instalar-y-quitar).
+El checkout, las pruebas, el tag y la release quedan en el SHA de ese push. Normalmente no se crea el tag a mano: antes de mergear a `main`, deja `X.Y.Z` escrito en el commit. Si `vX.Y.Z` ya apunta a otro SHA, la publicación se detiene y no mueve el tag. La release ofrece el código fuente. Antes de promover un candidato, verifica el SHA de `main` y que el número de la [versión anunciada](../CHANGELOG.md) coincida con `maestro --version`. Comprueba que el repositorio público no tenga el tag previsto ni una release asociada a ese tag. Si el remoto avanzó, integra el cambio remoto y repite las pruebas sobre el candidato resultante. [Instalación](install.md#instalar-y-quitar).

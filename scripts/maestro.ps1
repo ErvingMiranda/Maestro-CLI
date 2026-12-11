@@ -1,5 +1,5 @@
 # Unica fuente de version; preservada para instalacion, updates y releases.
-$script:MaestroVersion = '0.8.0'
+$script:MaestroVersion = '0.9.0'
 $maestroArguments = @($args)
 try {
     . (Join-Path $PSScriptRoot 'Maestro.Core.ps1')

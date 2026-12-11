@@ -30,7 +30,7 @@ Para instalar desde una release, verifica primero el tag y el commit en el [repo
 
 `maestro --help` o `maestro help` muestran la ayuda global. `maestro <comando> --help` muestra uso, argumentos, opciones, defaults y ejemplos de ese comando, por ejemplo `maestro orchestrate --help` o `maestro view --help`.
 
-`maestro --version` imprime la versión de la CLI, la misma cadena que usa `maestro update`. La única fuente es `$script:MaestroVersion` en `scripts/maestro.ps1`; en esta versión devuelve `0.8.0`. Las versiones se comparan numéricamente: `0.2` y `0.2.0` son iguales, y `0.10.0` es mayor que `0.9.0`. El campo `version` de `config/maestro.yaml` identifica la versión de la política, no la del programa.
+`maestro --version` imprime la versión de la CLI, la misma cadena que usa `maestro update`. La única fuente es `$script:MaestroVersion` en `scripts/maestro.ps1`; en Maestro 0.9.0 devuelve `0.9.0`. Las versiones se comparan numéricamente: `0.2` y `0.2.0` son iguales, y `0.10.0` es mayor que `0.9.0`. El campo `version` de `config/maestro.yaml` identifica la versión de la política, no la del programa.
 
 | Código | Significado |
 | --- | --- |

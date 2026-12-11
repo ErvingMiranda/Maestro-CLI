@@ -11,7 +11,7 @@
 
 ## Credenciales en la edición pública
 
-Maestro 0.8.0 funciona sin claves o tokens propios. El visor, la configuración y la ayuda son locales. `run` y `review` usan la sesión de Codex CLI o Claude Code cuando ejecutan una tarea. `limits` consulta la cuota de Codex y puede leer el resumen local generado por la línea de estado de Claude Code. `orchestrate` usa Orca local y le pasa una lista de variables de sistema. `update` usa Git y la autenticación que Git tenga configurada si el remoto la requiere. La automatización de releases de GitHub usa el token que Actions genera para su ejecución.
+Maestro funciona sin claves o tokens propios. El visor, la configuración y la ayuda son locales. `run` y `review` usan la sesión de Codex CLI o Claude Code cuando ejecutan una tarea. `limits` consulta la cuota de Codex y puede leer el resumen local generado por la línea de estado de Claude Code. `orchestrate` usa Orca local y le pasa una lista de variables de sistema. `update` usa Git y la autenticación que Git tenga configurada si el remoto la requiere. La automatización de releases de GitHub usa el token que Actions genera para su ejecución.
 
 La integración experimental con Academia queda fuera de esta edición. Arranca Maestro desde una sesión sin claves personales de integraciones. Los procesos nativos pueden heredar el entorno de esa sesión.
 

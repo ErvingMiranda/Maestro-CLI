@@ -4,33 +4,49 @@
 
 ## Instalar y quitar
 
-El instalador agrega una función `maestro` al perfil de PowerShell del usuario que lo ejecuta. No modifica el PATH del sistema y no se ejecuta solo.
+Desde la carpeta donde quieras conservar Maestro, clona el repositorio con Git:
 
 ```powershell
-powershell -NoProfile -File .\scripts\install-maestro.ps1
-powershell -NoProfile -File .\scripts\uninstall-maestro.ps1
+git clone https://github.com/ErvingMiranda/Maestro-CLI.git Maestro
+Set-Location .\Maestro
 ```
 
-Después de instalar, abre una terminal nueva o carga el perfil con `. $PROFILE`, y prueba `maestro --help`. Usa el mismo PowerShell con el que trabajas: el instalador escribe el perfil de ese proceso (`$PROFILE`), no el de otro host.
+Si partes de una release, comprueba que el tag y su commit sean los que quieres instalar. Conserva esta carpeta mientras la función `maestro` apunte a ella. [Releases públicas](https://github.com/ErvingMiranda/Maestro-CLI/releases).
 
-Sin instalar, el mismo programa se llama directamente:
+- Para la **interfaz gráfica**, usa Windows PowerShell 5.1 (`powershell.exe`) en modo `-STA`.
+- Para la **CLI** puedes usar PowerShell 7 (`pwsh`) o Windows PowerShell 5.1. Si trabajas en `pwsh`, instala la función en el perfil de ese PowerShell.
+
+Desde la terminal donde quieras tener `maestro`, ejecuta el instalador. Escribe una función en el perfil de ese host (`$PROFILE`) que llama al `scripts\maestro.ps1` de esta carpeta. El PATH del sistema se conserva.
+
+```powershell
+.\scripts\install-maestro.ps1
+```
+
+Abre una terminal nueva del mismo PowerShell o ejecuta `. $PROFILE` para cargarlo. Comprueba la versión y la copia activa en esa terminal:
+
+```powershell
+maestro --version
+Get-Command maestro | Select-Object CommandType, Definition
+```
+
+La definición de la función muestra qué `scripts\maestro.ps1` ejecuta. Dentro de ese clon, `git remote get-url origin` identifica el remoto y `git rev-parse HEAD` el commit instalado. Si instalas la función desde otra copia, el instalador actualiza su ruta en ese perfil.
+
+Puedes probar la GUI y la demo local desde el clon antes de instalar. La demo usa datos ficticios y funciona sin cuenta ni conexión. En la GUI está en **Academia → Ver demo**. [Guía de Academia](academia.md#demo-sin-cuenta).
 
 ```powershell
 powershell.exe -NoProfile -STA -File .\scripts\maestro.ps1 gui
-powershell.exe -NoProfile -File .\scripts\maestro.ps1 academia --demo
+pwsh -NoProfile -File .\scripts\maestro.ps1 academia --demo
 ```
 
-**Política de ejecución.** Con RemoteSigned, estos archivos locales corren sin cambiarla. Si una política más estricta los bloquea, usa `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\maestro.ps1 check`. Eso no guarda la política.
+Para la demo desde Windows PowerShell 5.1, sustituye `pwsh` por `powershell.exe`. Para quitar la función del perfil, ejecuta `.\scripts\uninstall-maestro.ps1` en el mismo host y abre una terminal nueva.
 
-Maestro no instala ni cambia de versión ningún CLI de agentes. Claude Code y Codex usan la sesión que ya tengas; no pongas API keys en este directorio. Maestro no toca la configuración global de Claude ni de Codex.
-
-Para instalar desde una release, verifica primero el tag y el commit en el [repositorio público](https://github.com/ErvingMiranda/Maestro-CLI), y ejecuta el instalador desde esa copia. Conserva la carpeta mientras uses la función del perfil. Si actualizas una copia que ya indica la misma versión, comprueba su remoto y considera `maestro update --force`.
+Maestro usa las sesiones ya iniciadas en Codex CLI y Claude Code. Mantén las claves fuera del repositorio. Si PowerShell bloquea el instalador, revisa la política de ejecución de tu entorno antes de continuar.
 
 ## Ayuda, versión y códigos de salida
 
 `maestro --help` o `maestro help` muestran la ayuda global. `maestro <comando> --help` muestra uso, argumentos, opciones, defaults y ejemplos de ese comando, por ejemplo `maestro orchestrate --help` o `maestro view --help`.
 
-`maestro --version` imprime la versión de la CLI, la misma cadena que usa `maestro update`. La única fuente es `$script:MaestroVersion` en `scripts/maestro.ps1`; en Maestro 0.9.0 devuelve `0.9.0`. Las versiones se comparan numéricamente: `0.2` y `0.2.0` son iguales, y `0.10.0` es mayor que `0.9.0`. El campo `version` de `config/maestro.yaml` identifica la versión de la política, no la del programa.
+`maestro --version` imprime la versión de la CLI, la misma cadena que usa `maestro update`. La versión se declara en `$script:MaestroVersion` dentro de `scripts/maestro.ps1`. Las versiones se comparan numéricamente: `0.2` y `0.2.0` son iguales, y `0.10.0` es mayor que `0.9.0`. El campo `version` de `config/maestro.yaml` identifica la versión de la política, no la del programa.
 
 | Código | Significado |
 | --- | --- |
@@ -39,7 +55,7 @@ Para instalar desde una release, verifica primero el tag y el commit en el [repo
 | `2` | Uso inválido |
 | `3` | Límite de uso del agente |
 
-`maestro` sin argumentos abre la GUI desde una terminal interactiva. Con entrada o salida redirigida ejecuta `check`.
+En Windows PowerShell 5.1, `maestro` sin argumentos abre la GUI desde una terminal interactiva. Con entrada o salida redirigida ejecuta `check`.
 
 ## Diagnóstico: `maestro doctor`
 
@@ -72,17 +88,22 @@ Sin red, sin remoto, o si la consulta supera unos segundos, doctor muestra `[--]
 
 ## Actualizar
 
+Comprueba la ruta de la función y el remoto del clon activo antes de actualizar. En ese clon, anota el commit actual con `git rev-parse HEAD`, por si quieres volver a esa revisión.
+
 ```powershell
 maestro update --check
 maestro update
+maestro --version
 ```
 
-`--check` solo consulta. `maestro update` pregunta antes de cambiar archivos. `--yes` omite esa pregunta y conserva las comprobaciones. `--force` reinstala la versión más reciente aunque el número coincida; no ignora errores, cambios locales ni un remoto más antiguo.
+`--check` consulta si hay una versión disponible. `maestro update` pide confirmación antes de cambiar los archivos del clon activo, incluso si ejecutaste el comando desde otra carpeta. `--yes` omite la pregunta. `--force` permite actualizar cuando la versión disponible coincide con la instalada. Se mantienen las comprobaciones de cambios locales, historial y versión.
 
-La fuente es el remoto Git del clon donde está instalado Maestro: el upstream de la rama, o `origin` y su rama por defecto. `maestro update` no descarga una GitHub Release ni un checksum: la confianza es la de ese remoto. Git comprueba el acceso que ya tengas; Maestro no verifica checksums ni firmas.
+El actualizador usa el remoto Git de la rama de seguimiento o, si la rama no tiene uno, el remoto y su rama predeterminada. Git usa el acceso que ya tienes configurado. El comando obtiene el código del remoto, sin descargar una GitHub Release ni verificar firmas o checksums. Si hay cambios en archivos versionados o commits locales que el remoto no contiene, la actualización se detiene. Las preferencias guardadas desde la aplicación viven en `%LOCALAPPDATA%\Maestro\config.yaml`.
 
-Hace falta Git, y que el comando apunte a ese clon. La función del perfil llama a `scripts/maestro.ps1`; `maestro update` actualiza esa carpeta aunque el directorio actual sea otro.
+## Volver a una revisión anterior
 
-Si hay cambios en archivos de Maestro, o commits que el remoto no tiene, se detiene y no reemplaza nada. Los archivos sin seguimiento no bloquean. Si la versión final no coincide, vuelve al commit anterior. Guardar desde `maestro config` o la GUI no cuenta: tus preferencias viven en `%LOCALAPPDATA%\Maestro\config.yaml`. Editar `config/maestro.yaml` a mano sí cuenta como cambio local: confirma o revierte antes de actualizar.
+Si fallan la instalación de los archivos o la comprobación de la versión nueva, el actualizador intenta restaurar el commit previo. Si informa que no pudo restaurarlo, revisa `git status` y `git reflog` en el clon instalado.
 
-Configuración, ayuda y consulta de artefactos locales funcionan sin red. Las ejecuciones de Codex y Claude necesitan acceso a sus servicios, y `update` consulta el remoto.
+Para volver manualmente, clona el repositorio en otra carpeta permanente. Dentro de ese clon, usa `git switch --detach` con el SHA verificado de la revisión anterior. Comprueba la versión con `.\scripts\maestro.ps1 --version` y ejecuta `.\scripts\install-maestro.ps1` desde esa copia, en el PowerShell donde usas `maestro`. Recarga el perfil y comprueba de nuevo la versión y la ruta de la función. Así puedes conservar el clon actualizado y elegir cuál usar.
+
+Actualizar Maestro o volver a apuntar la función del perfil cambia el código que se ejecuta. Las preferencias locales y las credenciales guardadas de Moodle, Codex CLI y Claude Code permanecen en sus respectivos almacenes.

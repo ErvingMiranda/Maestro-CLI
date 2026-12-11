@@ -5,12 +5,36 @@ if ($cli.Help -or $cli.Command -eq 'help') {
     $topic = ''
     if ($cli.Command -eq 'help') { $topic = [string]$cli.Subcommand }
     elseif ($cli.Command) { $topic = [string]$cli.Command }
+    if ($topic -eq 'academia' -and $cli.Subcommand -in @('pendientes', 'asistencia')) {
+        $topic = "academia $($cli.Subcommand)"
+    }
     Show-MaestroHelp $topic
     exit 0
 }
 
 if ($cli.Version) {
     Write-Output "maestro $script:MaestroVersion"
+    exit 0
+}
+
+if ($cli.Command -eq 'academia') {
+    . (Join-Path $PSScriptRoot 'Maestro.Academia.ps1')
+    if ($cli.Subcommand -in @('pendientes', 'asistencia')) {
+        . (Join-Path $PSScriptRoot 'Maestro.Academia.Direct.ps1')
+        Invoke-MaestroAcademiaDirect $cli
+    }
+    elseif ($cli.Demo) { Show-MaestroAcademiaDemo }
+    elseif ($cli.Subcommand -in @('recordar', 'agenda')) {
+        . (Join-Path $PSScriptRoot 'Maestro.Academia.Moodle.ps1')
+        if ($cli.Subcommand -eq 'recordar') {
+            $endpoint = ConvertTo-MaestroMoodleEndpoint $cli.MoodleUrl
+            $binding = Get-MaestroMoodleEndpointBinding $endpoint
+            Invoke-MaestroAcademiaMoodleCredential -Action recordar -EndpointBinding $binding
+        }
+        else { Invoke-MaestroMoodleAgenda $cli.MoodleUrl }
+    }
+    elseif ($cli.Subcommand) { Invoke-MaestroAcademiaMoodleCredential -Action $cli.Subcommand }
+    else { Fail 'Usa maestro academia --help para ver la demo y la gestion del token de Moodle.' }
     exit 0
 }
 
@@ -76,7 +100,7 @@ if ($Command -eq 'update') {
     exit $script:MaestroUpdateExit
 }
 
-$script:MaestroSettings = Get-MaestroSettings -Cli $cli -ConfigPath (Join-Path $Root 'config\maestro.yaml')
+$script:MaestroSettings = Get-MaestroSettings -Cli $cli -ConfigPath (Join-Path $Root 'config\maestro.yaml') -UserConfigPath (Get-MaestroUserConfigPath)
 
 if ($Command -eq 'gui') {
     . (Join-Path $PSScriptRoot 'Maestro.Gui.ps1')

@@ -2,6 +2,9 @@
 . (Join-Path $PSScriptRoot 'TestSupport.ps1')
 $temp = New-TestDirectory
 $beforeRuntime = $env:MAESTRO_RUNTIME_PATH
+$beforeLocal = $env:LOCALAPPDATA
+# Las preferencias del usuario real no entran ni se escriben en la prueba.
+$env:LOCALAPPDATA = Join-Path $temp 'app data'
 try {
     Initialize-MaestroTuiNative
     Initialize-MaestroTuiTheme $false $false
@@ -273,11 +276,14 @@ exit 0
     $config = Join-Path $temp 'config.yaml'
     $original = "# keep comment`ndriver:`n  default: codex`nreview:`n  driver: codex`nreasoning:`n  default: medium`nsubagents:`n  enabled: true`n  max_parallel: 3`n  preferred: luna`nversion: 0.1`nunknown:`n  value: keep`n"
     Write-Utf8 $config $original
-    $app.ConfigPath = $config
+    # Guardar escribe en las preferencias de usuario, nunca en el YAML versionado.
+    $app.ConfigPath = Join-Path $Root 'config\maestro.yaml'; $app.UserConfigPath = $config
+    $versionedBefore = Read-Utf8 $app.ConfigPath
+    Check 'la TUI apunta sus preferencias a LOCALAPPDATA' ((New-MaestroTuiApp $entry '0.7.0' $repo).UserConfigPath -eq (Join-Path $env:LOCALAPPDATA 'Maestro\config.yaml'))
     Send $app @('4', 'Tab', 'RightArrow', 'DownArrow', 'RightArrow', 'DownArrow', 'RightArrow', 'RightArrow', 'DownArrow', 'LeftArrow', 'DownArrow', 'End', 'Backspace', 'text:4', 'DownArrow', 'Ctrl+Home', 'Ctrl+Delete', 'text:haiku', 'Ctrl+S')
     $saved = Read-MaestroYaml (Read-Utf8 $config)
     Check 'configuracion guarda opciones reales con el editor del core' ($saved.driver.default -eq 'claude' -and $saved.review.driver -eq 'claude' -and $saved.reasoning.default -eq 'xhigh' -and $saved.subagents.enabled -eq $false -and $saved.subagents.max_parallel -eq 4 -and $saved.subagents.preferred -eq 'haiku') (Read-Utf8 $config)
-    Check 'configuracion preserva comentarios version y campos ajenos y refresca el formulario' ((Read-Utf8 $config) -match '# keep comment' -and $saved.version -eq '0.1' -and $saved.unknown.value -eq 'keep' -and $app.Settings.Driver -eq 'claude' -and $app.Task.Driver -eq 'claude')
+    Check 'configuracion preserva comentarios version y campos ajenos y refresca el formulario' ((Read-Utf8 $config) -match '# keep comment' -and $saved.version -eq '0.1' -and $saved.unknown.value -eq 'keep' -and $app.Settings.Driver -eq 'claude' -and $app.Task.Driver -eq 'claude' -and (Read-Utf8 $app.ConfigPath) -ceq $versionedBefore)
     $before = Read-Utf8 $config
     $app.Tools.Config.Parallel = New-MaestroTuiEditor '0'
     Send $app @('Ctrl+S')
@@ -355,6 +361,7 @@ exit 0
 catch { $script:failed++; Write-Output "FAIL exception $_ $($_.ScriptStackTrace)" }
 finally {
     $env:MAESTRO_RUNTIME_PATH = $beforeRuntime
+    $env:LOCALAPPDATA = $beforeLocal
     Remove-TestDirectory $temp
 }
 Complete-Tests

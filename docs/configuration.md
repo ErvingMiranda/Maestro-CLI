@@ -2,7 +2,7 @@
 
 [← Índice](README.md)
 
-La configuración de Maestro vive en `config/maestro.yaml`, dentro del clon. La preferencia de tema de la GUI es aparte: se guarda por usuario en `%LOCALAPPDATA%\Maestro\gui.json` y no toca este archivo.
+Los valores por defecto de Maestro viven en `config/maestro.yaml`, dentro del clon y versionados. Lo que cambias desde `maestro config` o la GUI se guarda aparte, por usuario, en `%LOCALAPPDATA%\Maestro\config.yaml`: el clon queda limpio y `maestro update` no se bloquea. La preferencia de tema de la GUI está en `%LOCALAPPDATA%\Maestro\gui.json`.
 
 ## Ver y editar
 
@@ -27,14 +27,14 @@ driver           config/maestro.yaml
 reasoning        config/maestro.yaml
 ```
 
-En el editor, ↑↓ mueven, ←→ cambian el valor, Enter acepta y Esc sale sin guardar. Edita `driver.default`, `review.driver`, `reasoning.default`, `subagents.enabled`, `subagents.preferred` y `subagents.max_parallel`. La GUI usa el mismo editor de YAML. Escribe el archivo solo al elegir Guardar, conserva comentarios y campos ajenos, y valida antes de reemplazarlo. Sin terminal interactiva equivale a `config show`.
+En el editor, ↑↓ mueven, ←→ cambian el valor, Enter acepta y Esc sale sin guardar. Edita `driver.default`, `review.driver`, `reasoning.default`, `subagents.enabled`, `subagents.preferred` y `subagents.max_parallel`. La GUI usa el mismo editor de YAML. Escribe tus preferencias solo al elegir Guardar, conserva comentarios y campos ajenos, y valida antes de reemplazar el archivo. Sin terminal interactiva equivale a `config show`. En **Origen**, `preferencias de usuario` indica un valor que guardaste tú.
 
-El archivo está versionado: después de guardar, `maestro update` se detiene hasta que confirmes o reviertas el cambio.
+Maestro no migra cambios que hayas hecho antes a mano en `config/maestro.yaml`: se siguen leyendo como valores por defecto de ese clon. Para borrar tus preferencias, elimina `%LOCALAPPDATA%\Maestro\config.yaml`. Dejar vacío un campo en el editor quita tu valor y vuelve al de `config/maestro.yaml`.
 
 ## Precedencia
 
 ```text
-defaults internos  →  config/maestro.yaml  →  argumentos de la CLI
+defaults internos  →  config/maestro.yaml  →  %LOCALAPPDATA%\Maestro\config.yaml  →  argumentos de la CLI
 ```
 
 Los argumentos siempre ganan. Si el YAML dice `driver.default: codex`, `maestro run "..."` usa Codex; `maestro run --driver claude "..."` usa Claude solo en esa ejecución.

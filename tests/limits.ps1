@@ -175,5 +175,62 @@ finally {
     Clear-LimitsStub
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
 }
+
+# Cuota de Claude por la linea de estado de Claude Code: fixtures, LOCALAPPDATA aislado, sin red ni cuentas.
+$statusLine = Join-Path $Root 'scripts\Maestro.Limits.ClaudeStatusLine.ps1'
+$quota = Join-Path $env:TEMP ("maestro-quota-" + [guid]::NewGuid().ToString('N'))
+$previousLocal = $env:LOCALAPPDATA
+try {
+    $env:LOCALAPPDATA = Join-Path $quota 'con-dato'
+    $clock = [datetime]::UtcNow
+    $unixNow = [int64][Math]::Floor(($clock - $epoch).TotalSeconds)
+    $statusJson = '{"session_id":"sess-privada","transcript_path":"C:/privado/charla.jsonl","cwd":"C:/privado","model":{"id":"x"},' +
+        '"rate_limits":{"five_hour":{"used_percentage":23.5,"resets_at":' + ($unixNow + 8040) + '},"seven_day":{"used_percentage":41,"resets_at":' + ($unixNow + 367200) + '}}}'
+    $line = $statusJson | & powershell.exe -NoProfile -File $statusLine | Out-String
+    $snapshotPath = Get-MaestroClaudeSnapshotPath
+    $stored = Read-MaestroLimitsFile $snapshotPath
+    Check 'linea de estado guarda solo rate_limits con hora de medicion' (
+        $line.Trim() -eq 'Claude 5h 77% libre | 7d 59% libre' -and $stored -match '"measured_utc"' -and $stored -match '"five_hour"' -and
+        $stored -notmatch 'sess-privada|privado|transcript|model') "$line | $stored"
+    $fresh = Read-MaestroClaudeSnapshot $snapshotPath $clock
+    $freshText = Format-MaestroLimitsBlock 'Claude' $fresh
+    Check 'Claude con lectura reciente: dos ventanas, restante, reinicio y hora de medicion' (
+        $fresh.Kind -eq 'windows' -and !$fresh.Stale -and $freshText -match '5 horas\s+77% disponible - reinicia en 2 h 14 min' -and
+        $freshText -match 'Semanal\s+59% disponible - reinicia en 4 d 6 h' -and $freshText -match 'Medido hace menos de 1 min') $freshText
+    $old = Read-MaestroClaudeSnapshot $snapshotPath $clock.AddMinutes(130)
+    $oldText = Format-MaestroLimitsBlock 'Claude' $old
+    Check 'lectura de hace 2 h se marca desactualizada sin ocultar su hora' ($old.Stale -and $oldText -match 'Medido hace 2 h 10 min' -and $oldText -match 'desactualizado') $oldText
+    $weekOnly = Read-MaestroClaudeSnapshot $snapshotPath $clock.AddHours(3)
+    Check 'ventana de 5 horas ya reiniciada se descarta, la semanal sigue' (@($weekOnly.Windows).Count -eq 1 -and $weekOnly.Windows[0].Label -eq 'Semanal')
+    $expired = Read-MaestroClaudeSnapshot $snapshotPath $clock.AddDays(5)
+    $expiredText = Format-MaestroLimitsBlock 'Claude' $expired
+    Check 'sin ventanas vigentes no inventa porcentaje' ($expired.Kind -eq 'expired' -and $expiredText -notmatch '%' -and $expiredText -match 'Sin lectura vigente') $expiredText
+
+    $env:LOCALAPPDATA = Join-Path $quota 'sin-dato'
+    $silent = '{"session_id":"s","model":{"id":"x"}}' | & powershell.exe -NoProfile -File $statusLine | Out-String
+    Check 'sin rate_limits la linea de estado no escribe ni muestra un cero' (!$silent.Trim() -and !(Test-Path -LiteralPath (Get-MaestroClaudeSnapshotPath))) $silent
+    $corrupt = Join-Path $quota 'corrupto.json'; Write-Text $corrupt '{"version":1,"source":"otro","measured_utc":"x"}'
+    Check 'lectura ajena o corrupta se ignora' ($null -eq (Read-MaestroClaudeSnapshot $corrupt $clock))
+
+    $env:MAESTRO_LIMITS_CODEX = 'ok'
+    $env:MAESTRO_LIMITS_CODEX_FILE = Join-Path $quota 'codex.json'
+    Write-Text $env:MAESTRO_LIMITS_CODEX_FILE $both
+    $env:MAESTRO_LIMITS_NOW = $clock.AddMinutes(1).ToString('o')
+    $none = Invoke-Limits $quota @('limits')
+    $claudeNone = ($none.Out -split "(?m)^Claude\s*$")[1]
+    Check 'CLI sin lectura: camino verificado (Orca o /usage) y sin porcentaje inventado' (
+        $none.Code -eq 0 -and $claudeNone -and $claudeNone -notmatch '%' -and (($claudeNone -match 'Orca' -and $claudeNone -match '/usage' -and
+        $claudeNone -match 'Maestro.Limits.ClaudeStatusLine.ps1') -or $claudeNone -match 'CLI no esta en PATH')) $none.Out
+    $env:LOCALAPPDATA = Join-Path $quota 'con-dato'
+    $withData = Invoke-Limits $quota @('limits', '--verbose')
+    Check 'CLI real muestra la cuota de Claude con su medicion' (
+        $withData.Code -eq 0 -and $withData.Out -match '77% disponible' -and $withData.Out -match 'Medido hace 1 min' -and
+        $withData.Out -match 'linea de estado de Claude Code \(rate_limits\)') $withData.Out
+}
+finally {
+    $env:LOCALAPPDATA = $previousLocal
+    Clear-LimitsStub
+    if (Test-Path -LiteralPath $quota) { Remove-Item -LiteralPath $quota -Recurse -Force -ErrorAction SilentlyContinue }
+}
 if ($script:failed) { Write-Output "FAILED $script:failed"; exit 1 }
 Write-Output 'ALL OK'

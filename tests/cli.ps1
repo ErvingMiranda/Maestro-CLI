@@ -406,6 +406,15 @@ try {
     $doctorBare = Invoke-Maestro $bare @('doctor')
     Check 'doctor sin repo' ($doctorBare.Out -match '\[!!\] No se detecto un repositorio Git') $doctorBare.Out
     Clear-AgentStub
+    # Primer arranque: sin Codex ni Claude en PATH, doctor orienta y no sugiere un probe imposible.
+    $savedPath = $env:PATH
+    try {
+        $env:PATH = "$env:SystemRoot\System32;$PSHOME;$(Split-Path -Parent (Get-Command git.exe).Source)"
+        $doctorNoAgents = Invoke-Maestro $Root @('doctor')
+    }
+    finally { $env:PATH = $savedPath }
+    $noAgentsOk = $doctorNoAgents.Code -eq 1 -and $doctorNoAgents.Out -match 'cambia el driver con maestro config' -and $doctorNoAgents.Out -match 'Sin agentes tambien funcionan' -and $doctorNoAgents.Out -notmatch 'doctor --probe'
+    Check 'doctor sin agentes orienta' $noAgentsOk $doctorNoAgents.Out
 
     function Fail { param([string]$Message, [int]$Code = 2); throw $Message }
     . (Join-Path $Root 'scripts\Maestro.Cli.ps1')
@@ -502,6 +511,25 @@ public static class MaestroShortPath { [DllImport("kernel32.dll", CharSet=CharSe
     $removed = & powershell.exe -NoProfile -File (Join-Path $Root 'scripts\uninstall-maestro.ps1') -ProfilePath $fakeProfile 2>&1 | Out-String
     $profileAfterInstall = [System.IO.File]::ReadAllText($fakeProfile)
     Check 'desinstalacion en perfil de prueba' ($LASTEXITCODE -eq 0 -and $profileAfterInstall -notmatch 'function maestro' -and $profileAfterInstall -match '# other') ($removed + "`n" + $profileAfterInstall)
+
+    # Windows PowerShell 5.1 lee un .ps1 sin BOM como ANSI: ruta con tildes y enie, perfil ANSI o UTF-16 con contenido previo.
+    $n = [char]0x00F1; $o = [char]0x00F3
+    $accented = Join-Path $repo "Instalaci${o}n Peque${n}a"
+    New-Item -ItemType Directory -Path $accented | Out-Null
+    foreach ($name in @('install-maestro.ps1', 'uninstall-maestro.ps1', 'Maestro.Profile.ps1')) { Copy-Item -LiteralPath (Join-Path $Root "scripts\$name") -Destination $accented }
+    [IO.File]::WriteAllText((Join-Path $accented 'maestro.ps1'), "Write-Output ('MAESTRO-STUB ' + (`$args -join ','))`r`n")
+    foreach ($case in @(@{ Name = 'ansi'; Encoding = [Text.Encoding]::Default; Bom = $false }, @{ Name = 'utf16'; Encoding = [Text.Encoding]::Unicode; Bom = $true })) {
+        $accentedProfile = Join-Path $repo "perfil-$($case.Name)-a${n}o.ps1"
+        $bytes = $case.Encoding.GetBytes("# configuraci${o}n de Mu${n}oz`r`nSet-Alias ll Get-ChildItem`r`n")
+        if ($case.Bom) { $bytes = $case.Encoding.GetPreamble() + $bytes }
+        [IO.File]::WriteAllBytes($accentedProfile, [byte[]]$bytes)
+        $null = & powershell.exe -NoProfile -File (Join-Path $accented 'install-maestro.ps1') -ProfilePath $accentedProfile
+        $installCode = $LASTEXITCODE
+        $call = (& powershell.exe -NoProfile -Command ". '$accentedProfile'; maestro uno dos; (Get-Alias ll).Definition" 2>&1 | Out-String)
+        $null = & powershell.exe -NoProfile -File (Join-Path $accented 'uninstall-maestro.ps1') -ProfilePath $accentedProfile
+        $identical = [Convert]::ToBase64String($bytes) -eq [Convert]::ToBase64String([IO.File]::ReadAllBytes($accentedProfile))
+        Check "perfil $($case.Name) con tildes: maestro corre y desinstalar deja los bytes originales" ($installCode -eq 0 -and $LASTEXITCODE -eq 0 -and $call -match 'MAESTRO-STUB uno,dos' -and $call -match 'Get-ChildItem' -and $identical) $call
+    }
 }
 finally {
     foreach ($dir in $script:runs) {

@@ -1,0 +1,34 @@
+{
+    "package":  "Microsoft.Web.WebView2",
+    "version":  "1.0.4370.26",
+    "license":  "BSD-3-Clause",
+    "source":  "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4370.26/microsoft.web.webview2.1.0.4370.26.nupkg",
+    "packageIntegrity":  "sha256:1c0dacac84b70109b3fd42f90c53a0ba942abc3a87590d7a4e0ccd86e4a06cf4",
+    "files":  [
+                  {
+                      "path":  "Microsoft.Web.WebView2.Core.dll",
+                      "bytes":  703328,
+                      "sha256":  "43319abb99f77a74cc7e05c987e8e3dc9029bfd95bb2bbb9eef61c4976998313"
+                  },
+                  {
+                      "path":  "Microsoft.Web.WebView2.Wpf.dll",
+                      "bytes":  86368,
+                      "sha256":  "bacbc2252b260d20329b8bedc09390e61df21b7e8aef3fc1411862d86ddbae03"
+                  },
+                  {
+                      "path":  "runtimes/win-arm64/native/WebView2Loader.dll",
+                      "bytes":  180064,
+                      "sha256":  "048df2f5366a771b8b358be6d0180b7f663f0c5fcc5ab61b5c78888e97408d13"
+                  },
+                  {
+                      "path":  "runtimes/win-x64/native/WebView2Loader.dll",
+                      "bytes":  195424,
+                      "sha256":  "37996d81f0f3a13e93549f74f722fce25d70b00e93e4a470c34b75d7231bfd1d"
+                  },
+                  {
+                      "path":  "runtimes/win-x86/native/WebView2Loader.dll",
+                      "bytes":  155488,
+                      "sha256":  "1e6a7d2b10b407073e2f8a9d984e1148d31587e6a9e4617c4148e3d4217e9f61"
+                  }
+              ]
+}

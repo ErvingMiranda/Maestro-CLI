@@ -138,6 +138,7 @@ function Get-MaestroOptionName([string]$Token) {
         'test-timeout' { return 'testtimeout' }
         'stat' { return 'stat' }
         'native' { return 'native' }
+        'demo' { return 'demo' }
         default { return 'unknown' }
     }
 }
@@ -145,8 +146,44 @@ function Get-MaestroOptionName([string]$Token) {
 function ConvertFrom-MaestroArguments {
     param([object[]]$ArgumentList)
     if ($null -eq $ArgumentList) { $ArgumentList = @() }
+    if ($ArgumentList.Count -ge 2 -and $ArgumentList[0] -eq 'academia' -and
+        $ArgumentList[1] -in @('pendientes', 'asistencia')) {
+        $action = $ArgumentList[1].ToLowerInvariant()
+        if ($ArgumentList.Count -eq 3 -and $ArgumentList[2] -in @('--help', '-h')) {
+            return @{ Command = 'academia'; Subcommand = $action; Help = $true }
+        }
+        $direct = @{ Command = 'academia'; Subcommand = $action }
+        if ($action -eq 'pendientes' -and $ArgumentList.Count -eq 3 -and $ArgumentList[2] -eq '--demo') {
+            $direct.Demo = $true
+            return $direct
+        }
+        $options = @{ '--url' = 'MoodleUrl'; '--cuenta' = 'MoodleAccount' }
+        for ($i = 2; $i -lt $ArgumentList.Count; $i += 2) {
+            $key = $options[[string]$ArgumentList[$i]]
+            $value = [string]$ArgumentList[$i + 1]
+            if (!$key -or $direct.ContainsKey($key) -or !$value.Trim() -or $value.StartsWith('-')) {
+                Fail 'Usa maestro academia --help. Indica solo los selectores admitidos y evita incluir credenciales secretas.'
+            }
+            $direct[$key] = $value
+        }
+        return $direct
+    }
+    if ($ArgumentList.Count -ge 2 -and $ArgumentList[0] -eq 'academia' -and $ArgumentList[1] -eq 'moodle') {
+        $action = [string]$ArgumentList[2]
+        if ($ArgumentList.Count -eq 3 -and $action -in @('--help', '-h')) {
+            return @{ Command = 'academia'; Help = $true }
+        }
+        if ($ArgumentList.Count -eq 3 -and $action -in @('estado', 'olvidar')) {
+            return @{ Command = 'academia'; Subcommand = $action.ToLowerInvariant() }
+        }
+        if ($ArgumentList.Count -eq 5 -and $action -in @('recordar', 'agenda') -and $ArgumentList[3] -eq '--url') {
+            return @{ Command = 'academia'; Subcommand = $action.ToLowerInvariant(); MoodleUrl = [string]$ArgumentList[4] }
+        }
+        Fail 'Usa maestro academia --help. Las acciones de Moodle no aceptan tokens por argumento.'
+    }
+
     $values = @{ repo = $null; driver = $null; role = $null; task = $null; model = $null; pack = $null; run = $null; select = $null; engine = $null; test = $null; testtimeout = $null; reasoning = $null; capturedraft = $null }
-    $switches = @{ help = $false; version = $false; dryrun = $false; allowdirty = $false; verbose = $false; reviewopt = $false; opendefault = $false; stat = $false; clipboard = $false; probe = $false; native = $false }
+    $switches = @{ help = $false; version = $false; dryrun = $false; allowdirty = $false; verbose = $false; reviewopt = $false; opendefault = $false; stat = $false; clipboard = $false; probe = $false; native = $false; demo = $false }
     $updateOpt = @{ check = $false; yes = $false; force = $false }
     $positionals = New-Object System.Collections.Generic.List[string]
     $images = New-Object System.Collections.Generic.List[string]
@@ -159,6 +196,7 @@ function ConvertFrom-MaestroArguments {
         $name = Get-MaestroOptionName $token
         if ($null -eq $name) { $positionals.Add($token); continue }
         if ($name -eq 'unknown') {
+            if ($positionals.Count -gt 0 -and $positionals[0] -eq 'academia') { Fail 'Usa maestro academia --help para ver los comandos.' }
             if ($token -match '^--?(view|review|diff|gui|menu)$') { Fail "Usa maestro $($Matches[1]) como subcomando. Ejemplo: maestro $($Matches[1]) archivo" }
             $flag = ($token -replace '^-+', '').ToLowerInvariant()
             if ($flag -in @('check', 'yes', 'force')) {
@@ -184,7 +222,7 @@ function ConvertFrom-MaestroArguments {
         $command = $positionals[0].ToLowerInvariant()
         for ($n = 1; $n -lt $positionals.Count; $n++) { $rest.Add($positionals[$n]) }
     }
-    $known = @('check', 'prepare', 'dry-run', 'run', 'review', 'diff', 'view', 'open', 'config', 'doctor', 'help', 'update', 'menu', 'tui', 'gui', 'limits', 'usage', 'orchestrate')
+    $known = @('check', 'prepare', 'dry-run', 'run', 'review', 'diff', 'view', 'open', 'config', 'doctor', 'help', 'update', 'menu', 'tui', 'gui', 'limits', 'usage', 'orchestrate', 'academia')
     if ($command -and -not $switches.help -and -not $switches.version -and ($known -notcontains $command)) {
         Fail "Comando desconocido: $command. Usa --help."
     }
@@ -230,11 +268,19 @@ function ConvertFrom-MaestroArguments {
             Fail 'Uso: maestro orchestrate [--repo ruta] [--native]. Inicia las tareas desde la interfaz que elijas.'
         }
     }
+    elseif ($command -eq 'academia' -and -not $switches.help) {
+        $extraValues = @($values.Values | Where-Object { $null -ne $_ })
+        $extraSwitches = @($switches.Keys | Where-Object { $_ -notin @('demo', 'version') -and $switches[$_] })
+        if ($rest.Count -or $images.Count -or $extraValues.Count -or $extraSwitches.Count) {
+            Fail 'Usa maestro academia --help.'
+        }
+    }
     elseif ($rest.Count -gt 0 -and -not $switches.help) {
         Fail "Argumentos de mas: $($rest.ToArray() -join ' '). Usa --help."
     }
     if (-not $switches.help) {
         if ($switches.native -and $command -ne 'orchestrate') { Fail 'Solo orchestrate acepta --native.' }
+        if ($switches.demo -and $command -ne 'academia') { Fail 'Solo academia acepta --demo.' }
         if ($switches.clipboard -and $command -ne 'run') { Fail 'Solo run acepta --clipboard.' }
         if ($images.Count -and $command -ne 'run') { Fail 'Solo run acepta --image.' }
         if ($switches.probe -and $command -ne 'doctor') { Fail 'Solo doctor acepta --probe.' }
@@ -319,6 +365,7 @@ function ConvertFrom-MaestroArguments {
         CaptureDraft = $values.capturedraft
         Probe       = [bool]$switches.probe
         Native      = [bool]$switches.native
+        Demo        = [bool]$switches.demo
     }
 }
 
@@ -334,10 +381,25 @@ function Find-MaestroGitRoot {
     return [System.IO.Path]::GetFullPath($text)
 }
 
+# Preferencias del usuario fuera del checkout: cambiar el driver no ensucia Git ni frena maestro update.
+# config/maestro.yaml (versionado) da los valores por defecto; este archivo los pisa clave a clave.
+function Get-MaestroUserConfigPath {
+    if ($env:LOCALAPPDATA) { return Join-Path $env:LOCALAPPDATA 'Maestro\config.yaml' }
+    return $null
+}
+
+function Merge-MaestroYaml($Base, $Over) {
+    foreach ($key in @($Over.Keys)) {
+        if ($Base[$key] -is [Collections.IDictionary] -and $Over[$key] -is [Collections.IDictionary]) { Merge-MaestroYaml $Base[$key] $Over[$key] }
+        else { $Base[$key] = $Over[$key] }
+    }
+}
+
 function Get-MaestroSettings {
     param(
         [Parameter(Mandatory = $true)]$Cli,
-        [string]$ConfigPath
+        [string]$ConfigPath,
+        [string]$UserConfigPath
     )
     $yaml = @{}
     $configFound = $false
@@ -345,14 +407,21 @@ function Get-MaestroSettings {
         $configFound = $true
         $yaml = Read-MaestroYaml (Read-MaestroText $ConfigPath)
     }
+    $userYaml = @{}
+    if ($UserConfigPath -and (Test-Path -LiteralPath $UserConfigPath)) {
+        try { $userYaml = Read-MaestroYaml (Read-MaestroText $UserConfigPath) }
+        catch { Fail ($_.Exception.Message -replace '^config/maestro\.yaml', $UserConfigPath) }
+        Merge-MaestroYaml $yaml $userYaml
+    }
     $file = 'config/maestro.yaml'
+    $origin = { param([string]$Key) if ((Find-MaestroYamlValue $userYaml $Key).Found) { 'preferencias de usuario' } else { $file } }
 
     $driver = 'codex'
     $driverSource = 'default'
     $driverHit = Get-MaestroYamlString $yaml 'driver.default'
     if ($driverHit.Found) {
         $driver = $driverHit.Value.ToLowerInvariant()
-        $driverSource = $file
+        $driverSource = & $origin 'driver.default'
     }
     if ($Cli.Driver) {
         $driver = [string]$Cli.Driver
@@ -365,7 +434,7 @@ function Get-MaestroSettings {
     $reviewHit = Get-MaestroYamlString $yaml 'review.driver'
     if ($reviewHit.Found) {
         $reviewer = $reviewHit.Value.ToLowerInvariant()
-        $reviewerSource = $file
+        $reviewerSource = & $origin 'review.driver'
     }
     if ($reviewer -notin @('codex', 'claude')) { Fail "review.driver invalido: $reviewer. Usa codex o claude." }
 
@@ -374,7 +443,7 @@ function Get-MaestroSettings {
     $reasonHit = Get-MaestroYamlString $yaml 'reasoning.default'
     if ($reasonHit.Found) {
         $reasoning = $reasonHit.Value.ToLowerInvariant()
-        $reasoningSource = $file
+        $reasoningSource = & $origin 'reasoning.default'
     }
     if ($reasoning -notin @('low', 'medium', 'high', 'xhigh')) { Fail "reasoning.default invalido: $reasoning. Usa low, medium, high o xhigh." }
     if ($Cli.Reasoning) { $reasoning = $Cli.Reasoning; $reasoningSource = 'cli' }
@@ -438,7 +507,7 @@ function Get-MaestroSettings {
         ReasoningAdaptiveFound   = [bool]$adaptive.Found
         ReasoningMax             = $(if ($reasonMax.Found) { $reasonMax.Value.ToLowerInvariant() } else { $null })
         Subagents                = $(if ([bool]$subagents.Value) { 'enabled' } else { 'disabled' })
-        SubagentsSource          = $(if ($subagents.Found) { $file } else { 'default' })
+        SubagentsSource          = $(if ($subagents.Found) { & $origin 'subagents.enabled' } else { 'default' })
         SubagentsPreferred       = $(if ($preferred.Found) { $preferred.Value } else { $null })
         SubagentsMaxParallel     = [int]$parallel.Value
         SubagentsMaxParallelFound = [bool]$parallel.Found
@@ -549,7 +618,7 @@ function Invoke-MaestroDoctor($Settings, [string]$Root) {
         $present = Test-MaestroCommand $name
         $selected = ($Settings.Driver -eq $name)
         if ($selected -and $present) { Write-Output "[OK] $label CLI" }
-        elseif ($selected) { Write-Output "[XX] $label CLI no esta en PATH. Es el driver elegido."; $errors++ }
+        elseif ($selected) { Write-Output "[XX] $label CLI no esta en PATH. Es el driver elegido."; Write-Output '  Instalalo e inicia sesion, o cambia el driver con maestro config.'; Write-Output '  Sin agentes tambien funcionan maestro view, maestro gui y maestro config.'; $errors++ }
         elseif ($present) { Write-Output "[--] $label CLI disponible pero no seleccionado" }
         else { Write-Output "[!!] $label CLI no esta disponible. El driver elegido es $($Settings.Driver)."; $warnings++ }
     }
@@ -574,7 +643,10 @@ function Invoke-MaestroDoctor($Settings, [string]$Root) {
     $preflight = Get-ImplementPreflight 'codex' ([Environment]::OSVersion.Platform.ToString()) $Root $info
     Write-MaestroField 'Implement' $(if ($preflight.CanExecute) { 'compatible' } else { 'bloqueado' })
     Write-MaestroField 'Sandbox' $(if ($preflight.CanExecute) { 'OK (probe vigente)' } else { $preflight.PolicyStatus })
-    if (-not $preflight.CanExecute) { Write-Output '  Ejecuta maestro doctor --probe para comprobar el binario actual.'; $warnings++ }
+    if (-not $preflight.CanExecute) {
+        if ($info.Available) { Write-Output '  Ejecuta maestro doctor --probe para comprobar el binario actual.' }
+        $warnings++
+    }
     Write-MaestroField 'Runtime' $Settings.RuntimePath
 
     if ($Settings.ConfigFound) { Write-Output '[OK] config/maestro.yaml' }
@@ -719,7 +791,7 @@ function Get-MaestroLimitsHelp {
         'DEFAULTS',
         '  No requiere un repositorio.',
         '  Codex: codex app-server --stdio y account/rateLimits/read.',
-        '  Claude: consulta automatica no disponible; abre Claude y usa /usage.',
+        '  Claude: lee el resumen local de statusLine si existe; /usage abre el detalle en Claude Code.',
         '  No crea runs ni worktrees. No depende de las versiones de implement.',
         '',
         'EJEMPLOS',
@@ -745,6 +817,7 @@ function Get-MaestroHelpText([string]$Topic) {
                 '',
                 'COMANDOS',
                 '  orchestrate Abre Orca para el repo actual. --native abre la TUI de Maestro.',
+                '  academia  Demo, pendientes, asistencia y agenda de Moodle.',
                 '  run       Ejecuta un rol. lead, explore y review son de solo lectura.',
                 '  review    Revisa un run ya hecho.',
                 '  diff      Muestra el patch de un run implement.',
@@ -770,10 +843,11 @@ function Get-MaestroHelpText([string]$Topic) {
                 '  --version           Version de Maestro.',
                 '',
                 'PRECEDENCIA',
-                '  defaults internos, despues config/maestro.yaml, despues los argumentos.',
+                '  defaults internos, config/maestro.yaml, preferencias de usuario y argumentos.',
                 '',
                 'EJEMPLOS',
                 '  maestro orchestrate',
+                '  maestro academia --demo',
                 '  maestro run "Inspecciona el actualizador"',
                 '  maestro view <run-id>',
                 '  maestro view README.md',
@@ -804,6 +878,43 @@ function Get-MaestroHelpText([string]$Topic) {
                 'EJEMPLOS',
                 '  maestro orchestrate --repo "C:\ruta con espacios\repo"',
                 '  maestro orchestrate --native'
+            ) -join "`n")
+        }
+        'academia pendientes' {
+            return (@(
+                'USO',
+                '  maestro academia pendientes --url <sitio HTTPS> --cuenta <usuario>',
+                '  maestro academia pendientes --demo', '',
+                'Muestra curso, tarea, vencimiento y estado. Incluye tareas sin fecha y estados por verificar.',
+                'Inicia sesion en Academia (GUI) y guarda la sesion para ese sitio y usuario.'
+            ) -join "`n")
+        }
+        'academia asistencia' {
+            return (@(
+                'USO',
+                '  maestro academia asistencia --url <sitio HTTPS> --cuenta <usuario>', '',
+                'Muestra las sesiones registradas por el docente y el total programado, si Moodle devuelve el resumen.',
+                'Inicia sesion en Academia (GUI) y guarda la sesion para ese sitio y usuario.'
+            ) -join "`n")
+        }
+        'academia' {
+            return (@(
+                'USO',
+                '  maestro academia --demo',
+                '  maestro academia pendientes --url <sitio HTTPS> --cuenta <usuario>',
+                '  maestro academia pendientes --demo',
+                '  maestro academia asistencia --url <sitio HTTPS> --cuenta <usuario>',
+                '  maestro academia moodle recordar --url <endpoint HTTPS>',
+                '  maestro academia moodle agenda --url <endpoint HTTPS>',
+                '  maestro academia moodle estado',
+                '  maestro academia moodle olvidar', '',
+                'La demo muestra cursos, tareas y vencimientos ficticios, sin conexion.',
+                'Pendientes muestra tareas por hacer, borradores y estados por verificar.',
+                'Asistencia muestra las sesiones registradas y el total programado, cuando Moodle ofrece el resumen.',
+                'Para estos dos comandos, inicia sesion en Academia (GUI) y guarda la sesion del sitio y usuario elegidos.',
+                'Recordar pide el token con entrada oculta y guarda o reemplaza el registro local.',
+                'Estado comprueba el registro sin mostrar el token. Olvidar elimina el registro.',
+                'Agenda consulta cursos, tareas y vencimientos desde la URL vinculada al token.'
             ) -join "`n")
         }
         'run' {
@@ -993,7 +1104,7 @@ function Get-MaestroHelpText([string]$Topic) {
             ) + $common + @(
                 '',
                 'DEFAULTS',
-                '  El editor escribe config/maestro.yaml solo al elegir Guardar. Esc no guarda.',
+                '  El editor guarda en %LOCALAPPDATA%\Maestro\config.yaml solo al elegir Guardar. Esc no guarda.',
                 '  Sin terminal interactiva, maestro config equivale a config show.',
                 '  Lee config/maestro.yaml y, si toca, el repositorio del directorio actual.',
                 '  --driver cambia lo mostrado en esta ejecucion. No guarda el YAML.',
@@ -1162,7 +1273,10 @@ function Assert-MaestroCli {
 
 function Set-MaestroConfigValues([string]$Path, [hashtable]$Values) {
     # Unico editor para TUI y GUI. Valor vacio borra la clave; la validacion es la misma que al cargar.
-    $text = Read-MaestroText $Path
+    # TUI y GUI escriben en Get-MaestroUserConfigPath; el primer guardado crea el archivo.
+    if (-not $Path) { throw 'LOCALAPPDATA no esta definido: no hay donde guardar tus preferencias.' }
+    $text = if (Test-Path -LiteralPath $Path) { Read-MaestroText $Path } else { "# Preferencias de Maestro para este usuario. Pisan config/maestro.yaml clave a clave.`r`n" }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
     $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
     $lines = New-Object System.Collections.Generic.List[string]
     foreach ($line in ($text -split "`r?`n")) { $lines.Add($line) }
@@ -1198,7 +1312,7 @@ function Set-MaestroConfigValues([string]$Path, [hashtable]$Values) {
         Write-Utf8 $temporary $candidate
         $null = Get-MaestroSettings @{} $temporary
         # PowerShell convierte $null en '' para parametros string de .NET; sin copia de respaldo.
-        [IO.File]::Replace($temporary, $Path, [NullString]::Value)
+        if (Test-Path -LiteralPath $Path) { [IO.File]::Replace($temporary, $Path, [NullString]::Value) } else { [IO.File]::Move($temporary, $Path) }
     }
     finally { if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force } }
 }

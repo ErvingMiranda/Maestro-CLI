@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Maestro HTML fixture</title>
+<style>h1 { color: rgb(1, 62, 96); }</style>
+<link rel="stylesheet" href="sibling.css">
+<link rel="preconnect" href="http://127.0.0.1:__PORT__">
+<h1 id="title">Maestro HTML fixture</h1>
+<script>document.getElementById("title").textContent = "SCRIPT EXECUTED";</script>
+<img id="inline" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6bAAAAABJRU5ErkJggg==" alt="Imagen integrada">
+<img id="sibling" src="fixture.png" alt="Imagen vecina bloqueada">
+<img id="outside" src="../outside.png" alt="Imagen externa bloqueada">
+<img id="local" src="__FILE__" alt="URL de archivo bloqueada">
+<img id="remote" src="http://127.0.0.1:__PORT__/fixture.png" alt="URL remota bloqueada">
+<iframe srcdoc="<p>Frame fixture</p>" title="Marco bloqueado"></iframe>
+<a id="external" href="http://127.0.0.1:__PORT__/">Navegación bloqueada</a>
+</html>

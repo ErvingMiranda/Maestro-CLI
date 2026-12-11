@@ -1,0 +1,12 @@
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\section*{Maestro: diagrama de prueba}
+\begin{tikzpicture}
+  \foreach \row in {1,...,35} {
+    \foreach \column in {1,...,35} {
+      \draw[blue] (0.35*\column,0.35*\row) circle (1mm);
+    }
+  }
+\end{tikzpicture}
+\end{document}

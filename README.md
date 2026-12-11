@@ -1,52 +1,39 @@
-# Maestro
+<h1><img src="docs/assets/maestro-hero.svg" width="840" alt="Maestro"></h1>
 
-**Maestro es una caja de herramientas local para Windows que abre documentos, explora los resultados de Claude Code y Codex CLI y te lleva a Orca para orquestar agentes.**
+Maestro es una caja de herramientas para Windows. Puedes abrir documentos, consultar tareas de Moodle y trabajar con Codex CLI, Claude Code u Orca desde una misma aplicación.
 
-![Maestro abre documentos, explora resultados y diagnostica el entorno. maestro orchestrate abre Orca, la ruta principal para orquestar; el núcleo nativo queda como respaldo.](docs/assets/maestro-overview.svg)
+## Pruébalo sin instalar
 
-## Pruébalo
-
-Necesitas Windows con **Windows PowerShell 5.1** y Git. Para lanzar tareas, además, Codex CLI o Claude Code con tu sesión iniciada. Orca es opcional. Maestro funciona sin claves propias. [Credenciales y aislamiento](docs/security.md#credenciales-en-la-edición-pública).
+Desde la carpeta del proyecto, con Windows PowerShell 5.1 y Git disponibles:
 
 ```powershell
-# 1. Desde la carpeta de Maestro: añade la función maestro a tu perfil de PowerShell
-powershell -NoProfile -File .\scripts\install-maestro.ps1
-
-# 2. Abre una terminal nueva y comprueba el entorno
-maestro doctor
-
-# 3. Úsalo
-maestro gui                          # caja de herramientas gráfica
-maestro view .\docs\README.md        # abre un documento con el visor de Maestro
-maestro orchestrate                  # abre Orca en el repositorio Git actual
+powershell.exe -NoProfile -STA -File .\scripts\maestro.ps1 gui
+powershell.exe -NoProfile -File .\scripts\maestro.ps1 academia --demo
 ```
 
-El instalador no toca el PATH del sistema. Para quitarlo: `powershell -NoProfile -File .\scripts\uninstall-maestro.ps1`. Sin instalar, el mismo programa se llama con `.\scripts\maestro.ps1`.
-
-## Orca primero, nativo de respaldo
-
-`maestro orchestrate` abre Orca con su CLI oficial, registra el repositorio si hace falta y selecciona el checkout. Las tareas se inician desde Orca. Si Orca falta o falla, Maestro lo explica y ofrece `maestro orchestrate --native`, que abre el espacio de trabajo nativo en la terminal.
-
-El núcleo nativo sigue disponible para tareas sueltas: `lead`, `explore` y `review` son de solo lectura, e `implement` escribe solo en un worktree aislado. Maestro nunca hace commit, push ni merge por ti.
+En la ventana, abre **Academia** y elige **Ver demo**. La demo funciona con cursos y tareas ficticios y no necesita una cuenta. Para usar tu Moodle, abre **Conectar Moodle** e indica la dirección HTTPS oficial. [Guía de Academia](docs/academia.md).
 
 ## Qué puedes hacer
 
-| Quiero… | Comando |
+| Quiero… | Comando con Maestro instalado |
 | --- | --- |
-| Abrir la caja de herramientas | `maestro gui` (o `maestro` sin argumentos) |
-| Ver Markdown, LaTeX o PDF | `maestro view <archivo>` |
-| Orquestar agentes | `maestro orchestrate [--repo <ruta>]` |
-| Lanzar una tarea nativa | `maestro run "<tarea>"` |
-| Ver resultado, cambios o revisión | `maestro view <run-id>` · `maestro diff <run-id>` · `maestro review <run-id>` |
-| Revisar cuota y entorno | `maestro limits` · `maestro doctor` |
-| Configurar o actualizar | `maestro config` · `maestro update --check` |
+| Abrir la aplicación | `maestro gui` |
+| Ver la agenda de ejemplo | `maestro academia --demo` |
+| Abrir Markdown, LaTeX o PDF desde la terminal | `maestro view <archivo>` |
+| Abrir Orca en un repositorio | `maestro orchestrate` |
+| Ejecutar una tarea con el agente configurado | `maestro run "<tarea>"` |
+| Consultar resultados y cambios | `maestro view <run-id>` · `maestro diff <run-id>` |
+| Revisar el entorno o consultar la cuota | `maestro doctor` · `maestro limits` |
+| Consultar actualizaciones | `maestro update --check` |
 
-Cada comando tiene su ayuda: `maestro <comando> --help`.
+En el visor de la aplicación también puedes abrir HTML local y previsualizar LaTeX. Para ejecutar una tarea de IA necesitas el CLI correspondiente y su sesión iniciada. Puedes abrir la interfaz de terminal con `maestro tui`. Usa `maestro <comando> --help` para ver las opciones.
 
-## Documentación
+- [Instalación y actualizaciones](docs/install.md)
+- [Guías y referencia de comandos](docs/README.md)
+- [Cambios](CHANGELOG.md)
 
-Empieza por el **[índice de la documentación](docs/README.md)**. Ahí están la instalación y las actualizaciones, todos los comandos, la configuración, la seguridad de `implement` y las herramientas documentales.
+## Créditos y licencia
 
-## Licencia
+Gracias a Roberto (robertofabiot) por [moodle-mcp](https://github.com/robertofabiot/moodle-mcp), referencia para la integración de Academia. Maestro consulta las APIs de Moodle directamente desde PowerShell y .NET. Puedes usar Academia sin instalar ni ejecutar el servidor MCP.
 
-[MIT](LICENSE) para el código y la documentación de Maestro. Consulta los [avisos de terceros](THIRD_PARTY_NOTICES.md).
+El código, la documentación y la marca de Maestro se distribuyen bajo la [licencia MIT](LICENSE). Consulta los [avisos de terceros](THIRD_PARTY_NOTICES.md) para los componentes incluidos.

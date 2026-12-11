@@ -14,6 +14,9 @@ Ninguna suite lanza un agente real ni el probe real. Todas usan un runtime tempo
 
 | Suite | Qué comprueba |
 | --- | --- |
+| `academia*.ps1` | Demo, inicios y consultas con Moodle simulado, selector por curso, enlaces, descargas, entregas y delegación local |
+| `view.ps1` | Visor WPF, HTML estático con WebView2 cuando está disponible y LaTeX con un compilador simulado |
+| `gui-layout.ps1` | Diseño de la ventana WPF |
 | `cli.ps1` | Ayuda, versión, autodetección, error fuera de un repo, lectura del YAML, override de la CLI, `config show`, `doctor`, `run -DryRun`, `view`, `open`, salida corta de `review` y límites de uso simulados de Claude y Codex, sin abrir el Explorador ni llamar a los CLI reales |
 | `update.ps1` | `maestro update` sobre un clon temporal; no actualiza esta instalación |
 | `documents.ps1` | Previews UTF-8, tablas, código, HTML y URLs maliciosos, imágenes locales, rutas con espacios, PDF, motores TeX simulados, errores, limpieza y navegación; sustituye las aperturas con el registro `MAESTRO_UI_LOG` |
@@ -31,7 +34,7 @@ Ninguna suite lanza un agente real ni el probe real. Todas usan un runtime tempo
 Un push a `main` publica la versión de ese commit. La fuente es `$script:MaestroVersion` en `scripts/maestro.ps1`; el campo `version` de `config/maestro.yaml` no cuenta, porque es la versión del esquema.
 
 ```text
-develop → main → pruebas → tag anotado vX.Y.Z → GitHub Release
+PR a main → pruebas de publicación → tag anotado vX.Y.Z → GitHub Release
 ```
 
-El checkout, las pruebas, el tag y la release quedan en el SHA de ese push. Normalmente no se crea el tag a mano: antes de mergear a `main`, deja `X.Y.Z` escrito en el commit. Si `vX.Y.Z` ya apunta a otro SHA, la publicación se detiene y no mueve el tag. No se adjunta un instalador.
+El checkout, las pruebas, el tag y la release quedan en el SHA de ese push. Normalmente no se crea el tag a mano: antes de mergear a `main`, deja `X.Y.Z` escrito en el commit. Si `vX.Y.Z` ya apunta a otro SHA, la publicación se detiene y no mueve el tag. La release ofrece el código fuente. Antes de promover un candidato, verifica el SHA de `main` y el tag previsto. Si el remoto avanzó, integra el cambio remoto y repite las pruebas sobre el candidato resultante. [Instalación](install.md#instalar-y-quitar).

@@ -612,7 +612,7 @@ function Write-ImplementOutcome([string]$Status, [string]$RunId, [string]$Branch
     Write-Output 'Revisar:'
     Write-Output "  maestro review $RunId"
     Write-Output ''
-    Write-Output 'Sin commit. Erving decide que hacer despues.'
+    Write-Output 'Sin commit. Tu decides que hacer despues.'
     if ($Human) { Write-MaestroVerbose @(@{ Name = 'Duration'; Value = $Human }) }
 }
 

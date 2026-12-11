@@ -297,20 +297,64 @@ function Format-MaestroLimitsBlock([string]$Title, $Report) {
     $lines.Add($Title)
     if ($Report.Kind -eq 'windows') {
         foreach ($window in @($Report.Windows)) { $lines.Add((Format-MaestroLimitsLine $window)) }
+        if ($Report.Measured) {
+            $lines.Add("  Medido $($Report.Measured) por la linea de estado de Claude Code.")
+            if ($Report.Stale) { $lines.Add('  Dato desactualizado: se renueva cuando Claude Code recibe una respuesta.') }
+        }
+    }
+    elseif ($Report.Kind -eq 'expired') {
+        $lines.Add("  Sin lectura vigente: la ultima ($($Report.Measured)) es de ventanas que ya reiniciaron.")
+        $lines.Add('  Se renueva cuando Claude Code recibe una respuesta. Mientras tanto: Orca (Uso) o /usage en Claude.')
     }
     elseif ($Report.Kind -eq 'unparsed') {
         $lines.Add('  Uso disponible, pero el formato no pudo interpretarse.')
         $lines.Add('  Ejecuta Claude y /usage para verlo manualmente.')
     }
     elseif ($Report.Kind -eq 'unsupported') {
-        $lines.Add('  No disponible: Claude CLI no ofrece /usage en modo no interactivo.')
-        $lines.Add('  Abre Claude y ejecuta /usage para consultar tu suscripcion.')
+        $lines.Add('  Sin lectura de cuota: Claude Code solo la entrega dentro de su interfaz.')
+        $lines.Add('  Consultala en el medidor Uso de Orca o con /usage dentro de Claude.')
+        $lines.Add('  Opcional, para verla aqui: usa como linea de estado (statusLine) de Claude Code')
+        $lines.Add("    powershell -NoProfile -File `"$script:MaestroClaudeStatusLineScript`"")
+        $lines.Add('  Sustituye tu linea de estado actual (y la de Orca). Maestro no cambia tu configuracion.')
     }
     else {
         $reason = if ($Report.Reason) { [string]$Report.Reason } else { 'sin respuesta' }
         $lines.Add("  No disponible: $reason")
     }
     return ($lines.ToArray() -join "`n")
+}
+
+# Cuota de Claude: solo la que Claude Code entrega a su linea de estado (rate_limits), guardada por
+# Maestro.Limits.ClaudeStatusLine.ps1 con su hora de medicion. Sin red, tokens ni prompts; ese archivo es la cache.
+$script:MaestroClaudeStatusLineScript = Join-Path $PSScriptRoot 'Maestro.Limits.ClaudeStatusLine.ps1'
+$script:MaestroClaudeFreshMinutes = 15
+function Get-MaestroClaudeSnapshotPath {
+    if ($env:LOCALAPPDATA) { return (Join-Path $env:LOCALAPPDATA 'Maestro\state\claude-rate-limits.json') }
+}
+
+function Read-MaestroClaudeSnapshot([string]$Path, [datetime]$NowUtc) {
+    if (-not $Path -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
+    try { $data = (Read-MaestroLimitsFile $Path) | ConvertFrom-Json } catch { return $null }
+    if ($data.version -ne 1 -or $data.source -ne 'claude-code-statusline' -or -not $data.windows) { return $null }
+    $measured = ConvertTo-MaestroResetInstant $data.measured_utc
+    if (-not $measured) { return $null }
+    $windows = New-Object System.Collections.Generic.List[object]
+    foreach ($entry in @(@{ Name = 'five_hour'; Minutes = 300 }, @{ Name = 'seven_day'; Minutes = 10080 })) {
+        $value = $data.windows.($entry.Name)
+        if (-not $value) { continue }
+        # Ventana ya reiniciada: su porcentaje no vale (Claude Code tambien la descarta).
+        $reset = ConvertTo-MaestroResetInstant $value.resets_at
+        if (-not $reset -or $reset -le $NowUtc) { continue }
+        $window = New-MaestroLimitWindow $value.used_percentage $entry.Minutes $value.resets_at $NowUtc
+        if ($window) { $windows.Add($window) }
+    }
+    $ageMinutes = [Math]::Max(0, ($NowUtc - $measured).TotalMinutes)
+    $age = if ($ageMinutes -lt 1) { 'hace menos de 1 min' } else { 'hace ' + (Format-MaestroCountdown $NowUtc $measured) }
+    return @{
+        Kind = $(if ($windows.Count) { 'windows' } else { 'expired' }); Windows = $windows.ToArray(); Retry = $false
+        Measured = "$age ($($measured.ToLocalTime().ToString('yyyy-MM-dd HH:mm')))"; Stale = $ageMinutes -gt $script:MaestroClaudeFreshMinutes
+        Mechanism = 'linea de estado de Claude Code (rate_limits)'
+    }
 }
 
 function Read-MaestroLimitsFile([string]$Path) {
@@ -470,6 +514,9 @@ function Get-MaestroClaudeReport {
         if ($first.Retry) { return Get-MaestroClaudeStub }
         return $first
     }
+    $clock = if ($script:MaestroLimitsNow) { $script:MaestroLimitsNow } else { [datetime]::UtcNow }
+    $snapshot = Read-MaestroClaudeSnapshot (Get-MaestroClaudeSnapshotPath) $clock
+    if ($snapshot) { return $snapshot }
     return Invoke-MaestroClaudeOnceLive
 }
 

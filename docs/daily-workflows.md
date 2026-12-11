@@ -1,6 +1,6 @@
 # Uso diario y arquitectura
 
-Maestro conserva Windows PowerShell 5.1. La GUI usa [WPF de .NET](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/overview/), ya disponible en Windows; no incorpora Electron, WebView, servidor, npm ni otro runtime. WPF proporciona controles nativos, foco y navegación por teclado. La TUI sigue siendo útil en una terminal y la CLI permite scripts.
+Maestro conserva Windows PowerShell 5.1. La GUI usa [WPF de .NET](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/overview/), ya disponible en Windows. El visor de HTML estático usa el runtime de Microsoft Edge WebView2. WPF proporciona controles nativos, foco y navegación por teclado. La TUI sigue siendo útil en una terminal y la CLI permite scripts.
 
 ## Un núcleo, tres adaptadores
 
@@ -62,7 +62,7 @@ Precedencia: default interno → `reasoning.default` → `--reasoning`. Codex re
 
 ## Límites y aislamiento
 
-Codex consulta su estado usando el mecanismo existente. Claude no se invoca con `-p /usage`: los comandos integrados de su interfaz interactiva no están disponibles en print mode ([documentación oficial](https://code.claude.com/docs/en/headless)). Maestro muestra que esa consulta no está disponible y orienta a abrir Claude y usar `/usage`; no lee credenciales ni consume una tarea para intentar obtenerlo.
+`maestro limits` consulta el estado de Codex. Para Claude Code, muestra el dato local de su línea de estado cuando está configurada y disponible. También puedes consultar `/usage` en Claude Code. [Detalle de límites](commands.md#límites-de-uso).
 
 Implement conserva runtime externo, worktree aislado, bloqueo de ramas protegidas, invariantes de Git, exportación del patch y preflight fail-closed. Si el probe es ambiguo o demuestra una fuga, no se habilita escritura. Esta iteración no publica versiones ni modifica develop/main.
 

@@ -16,18 +16,21 @@ Después de instalar, abre una terminal nueva o carga el perfil con `. $PROFILE`
 Sin instalar, el mismo programa se llama directamente:
 
 ```powershell
-.\scripts\maestro.ps1 run "Inspecciona el actualizador"
+powershell.exe -NoProfile -STA -File .\scripts\maestro.ps1 gui
+powershell.exe -NoProfile -File .\scripts\maestro.ps1 academia --demo
 ```
 
 **Política de ejecución.** Con RemoteSigned, estos archivos locales corren sin cambiarla. Si una política más estricta los bloquea, usa `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\maestro.ps1 check`. Eso no guarda la política.
 
 Maestro no instala ni cambia de versión ningún CLI de agentes. Claude Code y Codex usan la sesión que ya tengas; no pongas API keys en este directorio. Maestro no toca la configuración global de Claude ni de Codex.
 
+Para instalar desde una release, verifica primero el tag y el commit en el [repositorio público](https://github.com/ErvingMiranda/Maestro-CLI), y ejecuta el instalador desde esa copia. Conserva la carpeta mientras uses la función del perfil. Si actualizas una copia que ya indica la misma versión, comprueba su remoto y considera `maestro update --force`.
+
 ## Ayuda, versión y códigos de salida
 
 `maestro --help` o `maestro help` muestran la ayuda global. `maestro <comando> --help` muestra uso, argumentos, opciones, defaults y ejemplos de ese comando, por ejemplo `maestro orchestrate --help` o `maestro view --help`.
 
-`maestro --version` imprime la versión de la CLI, la misma cadena que usa `maestro update`. La única fuente es `$script:MaestroVersion` en `scripts/maestro.ps1`; en esta rama identifica el candidato local `0.8.0`. Las versiones se comparan numéricamente: `0.2` y `0.2.0` son iguales, y `0.10.0` es mayor que `0.9.0`. El campo `version` de `config/maestro.yaml` identifica la versión de la política, no la del programa.
+`maestro --version` imprime la versión de la CLI, la misma cadena que usa `maestro update`. La única fuente es `$script:MaestroVersion` en `scripts/maestro.ps1`; en esta versión devuelve `0.8.0`. Las versiones se comparan numéricamente: `0.2` y `0.2.0` son iguales, y `0.10.0` es mayor que `0.9.0`. El campo `version` de `config/maestro.yaml` identifica la versión de la política, no la del programa.
 
 | Código | Significado |
 | --- | --- |
@@ -80,6 +83,6 @@ La fuente es el remoto Git del clon donde está instalado Maestro: el upstream d
 
 Hace falta Git, y que el comando apunte a ese clon. La función del perfil llama a `scripts/maestro.ps1`; `maestro update` actualiza esa carpeta aunque el directorio actual sea otro.
 
-Si hay cambios en archivos de Maestro, o commits que el remoto no tiene, se detiene y no reemplaza nada. Los archivos sin seguimiento no bloquean. Si la versión final no coincide, vuelve al commit anterior. Editar `config/maestro.yaml` cuenta como cambio local: confirma o revierte antes de actualizar.
+Si hay cambios en archivos de Maestro, o commits que el remoto no tiene, se detiene y no reemplaza nada. Los archivos sin seguimiento no bloquean. Si la versión final no coincide, vuelve al commit anterior. Guardar desde `maestro config` o la GUI no cuenta: tus preferencias viven en `%LOCALAPPDATA%\Maestro\config.yaml`. Editar `config/maestro.yaml` a mano sí cuenta como cambio local: confirma o revierte antes de actualizar.
 
 Configuración, ayuda y consulta de artefactos locales funcionan sin red. Las ejecuciones de Codex y Claude necesitan acceso a sus servicios, y `update` consulta el remoto.

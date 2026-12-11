@@ -1,21 +1,128 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
         Title="Maestro" Width="1100" Height="820" MinWidth="480" MinHeight="360"
-        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Icon="{DynamicResource MaestroIcon}"
         Background="{DynamicResource PageBrush}" Foreground="{DynamicResource TextBrush}">
   <Window.Resources>
     <!-- Paleta clara por defecto. Maestro.Gui.ps1 aplica la oscura o la de alto contraste reemplazando estas claves. -->
-    <SolidColorBrush x:Key="PageBrush" Color="#F2F4F1"/>
+    <!-- Contrastes en claro: texto 16:1, secundario 6.6:1, botón principal 5.6:1. Acento solo verde esmeralda. -->
+    <SolidColorBrush x:Key="PageBrush" Color="#EEF2EE"/>
     <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="HoverBrush" Color="#E4EAE5"/>
-    <SolidColorBrush x:Key="SoftBrush" Color="#E6F2EB"/>
-    <SolidColorBrush x:Key="TextBrush" Color="#1C2420"/>
-    <SolidColorBrush x:Key="MutedBrush" Color="#55605A"/>
-    <SolidColorBrush x:Key="LineBrush" Color="#D2D9D3"/>
-    <SolidColorBrush x:Key="AccentBrush" Color="#1E6B4E"/>
+    <SolidColorBrush x:Key="HoverBrush" Color="#E2E9E4"/>
+    <SolidColorBrush x:Key="SoftBrush" Color="#DCEFE3"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#121A16"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#4B5852"/>
+    <SolidColorBrush x:Key="LineBrush" Color="#CBD5CE"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#0B7A4B"/>
     <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="LinkBrush" Color="#1E6B4E"/>
+    <SolidColorBrush x:Key="LinkBrush" Color="#0A6B42"/>
+    <!-- Panel de mando: grafito en claro y en oscuro (identidad); solo el alto contraste lo pasa a colores del sistema.
+         Texto 16:1, secundario 8:1 y botón lima 13:1 sobre el grafito. -->
+    <SolidColorBrush x:Key="HeroBrush" Color="#0D1210"/>
+    <SolidColorBrush x:Key="HeroTextBrush" Color="#EAF2EC"/>
+    <SolidColorBrush x:Key="HeroMutedBrush" Color="#A6B5AC"/>
+    <SolidColorBrush x:Key="HeroLineBrush" Color="#33443B"/>
+    <SolidColorBrush x:Key="ArcBrush" Color="#B4EC8C"/>
+    <SolidColorBrush x:Key="ArcDimBrush" Color="#2B3D32"/>
+    <SolidColorBrush x:Key="CtaBrush" Color="#B4EC8C"/>
+    <SolidColorBrush x:Key="CtaTextBrush" Color="#0A1A0F"/>
+    <RadialGradientBrush x:Key="ArcGlowBrush"><GradientStop Color="#30B4EC8C" Offset="0"/><GradientStop Color="#00B4EC8C" Offset="1"/></RadialGradientBrush>
+    <!-- Marca: la luciérnaga vive de noche en ambos temas; solo el alto contraste la pasa a colores del sistema. -->
+    <SolidColorBrush x:Key="MarkTileBrush" Color="#121715"/>
+    <SolidColorBrush x:Key="MarkInkBrush" Color="#E4EBE6"/>
+    <SolidColorBrush x:Key="MarkWingBrush" Color="#8FA399"/>
+    <SolidColorBrush x:Key="MarkLightBrush" Color="#6FD3A4"/>
+    <RadialGradientBrush x:Key="MarkGlowBrush"><GradientStop Color="#806FD3A4" Offset="0"/><GradientStop Color="#006FD3A4" Offset="1"/></RadialGradientBrush>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <FontFamily x:Key="MarkFont">Cascadia Code, Cascadia Mono, Consolas</FontFamily>
+    <!-- Navegación superior: NavWidth es el hueco de la marca. Maestro.Gui.ps1 la pliega a iconos en ventanas estrechas cambiando estas claves. -->
+    <GridLength x:Key="NavWidth">204</GridLength>
+    <!-- Visor ampliado: la barra de navegación y la marca se retiran para dejar el documento. -->
+    <Visibility x:Key="NavBarVisibility">Visible</Visibility>
+    <!-- Ventana estrecha: las acciones secundarias del visor quedan en icono, con nombre accesible y ayuda. -->
+    <Visibility x:Key="ViewerLabelVisibility">Visible</Visibility>
+    <Visibility x:Key="NavLabelVisibility">Visible</Visibility>
+    <!-- Las etiquetas se estrechan a 0 en vez de ocultarse: WPF ignora las teclas de acceso (Alt+H...) de elementos ocultos. -->
+    <sys:Double x:Key="NavLabelMaxWidth">Infinity</sys:Double>
+    <sys:Boolean x:Key="NavToolTips">False</sys:Boolean>
+
+    <!-- Luciérnaga en rejilla de 24: el farol es el cursor de la terminal. Mismo trazo que docs/assets/maestro-mark.svg. -->
+    <Geometry x:Key="Mark.Wings">M9 9.6 L1.6 5.2 L1.8 9.4 L7.6 13.4 Z M15 9.6 L22.4 5.2 L22.2 9.4 L16.4 13.4 Z</Geometry>
+    <Geometry x:Key="Mark.Antennae">M10.8 5 L8.6 2 M13.2 5 L15.4 2</Geometry>
+    <Geometry x:Key="Mark.Body">M12 4.4 A2.3 2.3 0 1 1 11.99 4.4 Z M9.4 9.4 H14.6 L13.8 12.6 H10.2 Z</Geometry>
+    <Geometry x:Key="Mark.Lantern">M10.2 13.6 H13.8 A1.2 1.2 0 0 1 15 14.8 V20.8 A1.2 1.2 0 0 1 13.8 22 H10.2 A1.2 1.2 0 0 1 9 20.8 V14.8 A1.2 1.2 0 0 1 10.2 13.6 Z</Geometry>
+    <!-- Icono de ventana y barra de tareas: colores fijos para leerse en barras claras y oscuras. -->
+    <DrawingImage x:Key="MaestroIcon">
+      <DrawingImage.Drawing>
+        <DrawingGroup>
+          <GeometryDrawing Brush="#121715" Geometry="M7 0 H25 A7 7 0 0 1 32 7 V25 A7 7 0 0 1 25 32 H7 A7 7 0 0 1 0 25 V7 A7 7 0 0 1 7 0 Z"/>
+          <DrawingGroup Transform="1,0,0,1,4,4">
+            <GeometryDrawing Geometry="M12 26.8 A9 9 0 1 1 12.01 26.8 Z" Brush="{StaticResource MarkGlowBrush}"/>
+            <GeometryDrawing Brush="#8FA399" Geometry="{StaticResource Mark.Wings}"/>
+            <GeometryDrawing Geometry="{StaticResource Mark.Antennae}"><GeometryDrawing.Pen><Pen Brush="#E4EBE6" Thickness="1.3" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+            <GeometryDrawing Brush="#E4EBE6" Geometry="{StaticResource Mark.Body}"/>
+            <GeometryDrawing Brush="#6FD3A4" Geometry="{StaticResource Mark.Lantern}"/>
+          </DrawingGroup>
+        </DrawingGroup>
+      </DrawingImage.Drawing>
+    </DrawingImage>
+    <!-- Apertura (~1,4 s, una vez): un trazo "_" recorre el nombre, sube hasta ser el cursor y el farol se enciende.
+         Los valores base del XAML son el estado final: con animaciones de Windows desactivadas no se inicia y no hay salto. -->
+    <Storyboard x:Key="Maestro.Intro" FillBehavior="Stop">
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="IntroTrail" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)">
+        <DiscreteDoubleKeyFrame KeyTime="0" Value="0"/>
+        <DiscreteDoubleKeyFrame KeyTime="0:0:0.2" Value="0"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:0.75" Value="1"><EasingDoubleKeyFrame.EasingFunction><CubicEase EasingMode="EaseOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="IntroTrail" Storyboard.TargetProperty="Opacity">
+        <DiscreteDoubleKeyFrame KeyTime="0" Value="1"/>
+        <DiscreteDoubleKeyFrame KeyTime="0:0:0.75" Value="1"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:1.15" Value="0"/>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="IntroCursor" Storyboard.TargetProperty="Opacity">
+        <DiscreteDoubleKeyFrame KeyTime="0" Value="0"/>
+        <DiscreteDoubleKeyFrame KeyTime="0:0:0.72" Value="1"/>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="IntroCursor" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)">
+        <DiscreteDoubleKeyFrame KeyTime="0" Value="0.1"/>
+        <DiscreteDoubleKeyFrame KeyTime="0:0:0.72" Value="0.1"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:1" Value="1"><EasingDoubleKeyFrame.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.4"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="IntroLantern" Storyboard.TargetProperty="Opacity">
+        <DiscreteDoubleKeyFrame KeyTime="0" Value="0"/>
+        <DiscreteDoubleKeyFrame KeyTime="0:0:0.72" Value="0"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:1" Value="1"/>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="IntroGlow" Storyboard.TargetProperty="Opacity">
+        <DiscreteDoubleKeyFrame KeyTime="0" Value="0"/>
+        <DiscreteDoubleKeyFrame KeyTime="0:0:0.72" Value="0"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:1" Value="1"/>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="IntroGlow" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)">
+        <DiscreteDoubleKeyFrame KeyTime="0" Value="0.5"/>
+        <DiscreteDoubleKeyFrame KeyTime="0:0:0.72" Value="0.5"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:1" Value="1.2"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:1.4" Value="1"/>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="IntroGlow" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)">
+        <DiscreteDoubleKeyFrame KeyTime="0" Value="0.5"/>
+        <DiscreteDoubleKeyFrame KeyTime="0:0:0.72" Value="0.5"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:1" Value="1.2"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:1.4" Value="1"/>
+      </DoubleAnimationUsingKeyFrames>
+      <!-- El arco del panel de mando se traza una vez junto al nombre. -->
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="HeroArcLine" Storyboard.TargetProperty="StrokeDashOffset">
+        <DiscreteDoubleKeyFrame KeyTime="0" Value="472"/>
+        <DiscreteDoubleKeyFrame KeyTime="0:0:0.15" Value="472"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:1.3" Value="0"><EasingDoubleKeyFrame.EasingFunction><CubicEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+      </DoubleAnimationUsingKeyFrames>
+      <DoubleAnimationUsingKeyFrames Storyboard.TargetName="HeroArcNode" Storyboard.TargetProperty="Opacity">
+        <DiscreteDoubleKeyFrame KeyTime="0" Value="0"/>
+        <DiscreteDoubleKeyFrame KeyTime="0:0:1.15" Value="0"/>
+        <EasingDoubleKeyFrame KeyTime="0:0:1.4" Value="1"/>
+      </DoubleAnimationUsingKeyFrames>
+    </Storyboard>
 
     <Style TargetType="Button">
       <Setter Property="Padding" Value="14,7"/>
@@ -51,12 +158,58 @@
       <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+      <!-- Desactivado no debe parecer la acción principal disponible. -->
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter Property="Background" Value="Transparent"/>
+          <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+        </Trigger>
+      </Style.Triggers>
     </Style>
     <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource LinkBrush}"/>
       <Setter Property="Padding" Value="6,7"/>
+    </Style>
+    <!-- Botones sobre el grafito del panel de mando: el anillo de foco va por fuera para no mover el contenido. -->
+    <Style x:Key="HeroGhost" TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource HeroTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource HeroLineBrush}"/>
+      <Setter Property="Padding" Value="18,10"/>
+      <Setter Property="Margin" Value="0,0,10,10"/>
+      <Setter Property="MinHeight" Value="44"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="22"
+                      Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+              </Border>
+              <Border x:Name="Ring" Margin="-4" CornerRadius="26" BorderThickness="2" BorderBrush="{DynamicResource HeroTextBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource ArcBrush}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="0.85"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="HeroPrimary" TargetType="Button" BasedOn="{StaticResource HeroGhost}">
+      <Setter Property="Background" Value="{DynamicResource CtaBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource CtaTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource CtaBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="22,10"/>
     </Style>
     <Style TargetType="TextBox">
       <Setter Property="Padding" Value="8,6"/>
@@ -133,6 +286,45 @@
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
     </Style>
+    <!-- Barra de desplazamiento fina con los colores del tema: la de Windows queda blanca en oscuro. Rueda, arrastre y clic en la pista siguen igual. -->
+    <ControlTemplate x:Key="ScrollThumb" TargetType="Thumb">
+      <Border x:Name="Bar" CornerRadius="3" Margin="2" Background="{DynamicResource LineBrush}"/>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bar" Property="Background" Value="{DynamicResource MutedBrush}"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="10"/>
+      <Setter Property="MinWidth" Value="10"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True" Focusable="False">
+              <Track.Thumb><Thumb Template="{StaticResource ScrollThumb}"/></Track.Thumb>
+              <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+              <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="Orientation" Value="Horizontal">
+          <Setter Property="Width" Value="Auto"/>
+          <Setter Property="MinWidth" Value="0"/>
+          <Setter Property="Height" Value="10"/>
+          <Setter Property="MinHeight" Value="10"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ScrollBar">
+                <Track x:Name="PART_Track" Focusable="False">
+                  <Track.Thumb><Thumb Template="{StaticResource ScrollThumb}"/></Track.Thumb>
+                  <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageRightCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+                  <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageLeftCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+                </Track>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
     <Style TargetType="Label">
       <Setter Property="Padding" Value="0,0,0,6"/>
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
@@ -170,25 +362,89 @@
       <Setter Property="AutomationProperties.Name" Value=""/>
     </Style>
 
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <!-- Ficha del icono de una puerta: suave por defecto; la acción principal la rellena de acento. -->
+    <Style x:Key="IconChip" TargetType="Border">
+      <Setter Property="Width" Value="38"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="Background" Value="{DynamicResource SoftBrush}"/>
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource LinkBrush}"/>
+    </Style>
+    <Style x:Key="ChipGlyph" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+      <Setter Property="FontSize" Value="18"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <!-- Puertas del Inicio y filas de recientes: el anillo de foco se dibuja aparte para no mover el contenido. -->
+    <Style x:Key="Tile" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Margin" Value="0,0,12,12"/>
+      <Setter Property="Padding" Value="18,16"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Top"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12"
+                      Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"/>
+              </Border>
+              <Border x:Name="Ring" Margin="-3" CornerRadius="15" BorderThickness="2" BorderBrush="{DynamicResource TextBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource LinkBrush}"/>
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="0.85"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource Tile}">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+
     <!-- Navegacion lateral: TabControl real, conserva Ctrl+Tab, flechas y teclas de acceso. -->
     <!-- La cabecera y el contenido heredan del TabItem (padre lógico): color aquí, peso solo en la etiqueta. -->
     <Style TargetType="TabItem">
       <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+      <!-- Plegada a iconos, el nombre pasa a la información sobre herramientas. -->
+      <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}"/>
+      <Setter Property="ToolTipService.IsEnabled" Value="{DynamicResource NavToolTips}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TabItem">
-            <Grid Background="Transparent" Margin="0,0,12,4">
-              <Border x:Name="Fill" CornerRadius="8" Padding="14,10" Background="Transparent">
+            <Grid Background="Transparent" Margin="0,0,2,0">
+              <Border x:Name="Fill" CornerRadius="8" Padding="11,7" Margin="0,4,0,8" Background="Transparent" BorderThickness="2" BorderBrush="Transparent">
                 <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
               </Border>
-              <Border x:Name="Bar" Width="3" HorizontalAlignment="Left" Margin="0,10" CornerRadius="2" Background="Transparent"/>
+              <!-- Línea luminosa bajo la sección activa, sobre el filete de la barra. -->
+              <Border x:Name="Bar" Height="2" VerticalAlignment="Bottom" Margin="10,0" CornerRadius="1" Background="Transparent"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
-              <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Fill" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource AccentBrush}"/>
-              </Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bar" Property="Background" Value="{DynamicResource LinkBrush}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Fill" Property="BorderBrush" Value="{DynamicResource TextBrush}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -198,6 +454,7 @@
       </Style.Triggers>
     </Style>
     <Style x:Key="NavLabel" TargetType="AccessText">
+      <Setter Property="MaxWidth" Value="{DynamicResource NavLabelMaxWidth}"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True"><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger>
       </Style.Triggers>
@@ -206,11 +463,19 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TabControl">
+            <!-- Barra superior: la primera columna deja sitio a la marca, que vive fuera de la plantilla para que la apertura la encuentre por nombre.
+                 Las secciones se acoplan a la izquierda; las que llevan DockPanel.Dock="Right" (Ajustes) van al otro extremo. -->
             <Grid KeyboardNavigation.TabNavigation="Local">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="184"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-              <StackPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" KeyboardNavigation.DirectionalNavigation="Cycle"/>
-              <Border Grid.Column="1" Background="{DynamicResource PageBrush}" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2">
-                <ContentPresenter ContentSource="SelectedContent"/>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+              <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,16" Visibility="{DynamicResource NavBarVisibility}">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="{DynamicResource NavWidth}"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <DockPanel Grid.Column="1" IsItemsHost="True" LastChildFill="False" MinHeight="50" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabIndex="1"/>
+                </Grid>
+              </Border>
+              <Border Grid.Row="1" Background="{DynamicResource PageBrush}" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2">
+                <!-- El nombre PART_SelectedContentHost es el que busca WPF para exponer la página a UI Automation (lectores de pantalla). -->
+                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
               </Border>
             </Grid>
           </ControlTemplate>
@@ -238,81 +503,207 @@
     </Style>
   </Window.Resources>
 
-  <!-- Scroll global: si la ventana es más chica que el mínimo útil del contenido (760x560), se desplaza en vez de recortar.
-       El Border se ajusta al viewport y solo crece por MinWidth/MinHeight, así los scrolls internos siguen funcionando. -->
+  <!-- Scroll global solo de emergencia: la barra lateral se pliega a iconos y las puertas pasan a una columna,
+       así 480x360 cabe sin desplazar. Por debajo del mínimo útil (440x300) se desplaza en vez de recortar. -->
   <ScrollViewer Name="RootScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False">
-  <Border Padding="20,18,20,16" MinWidth="760" MinHeight="560"
+  <Border Padding="16,14,18,10" MinWidth="440" MinHeight="300"
           Width="{Binding ViewportWidth, ElementName=RootScroll}" Height="{Binding ViewportHeight, ElementName=RootScroll}">
   <Grid>
     <Grid.RowDefinitions>
+      <RowDefinition Height="*"/>
       <RowDefinition Height="Auto"/>
-      <RowDefinition Height="*" MinHeight="260"/>
-      <RowDefinition Height="10"/>
-      <RowDefinition Height="140" MinHeight="90"/>
+      <RowDefinition Name="ActivityRow" Height="Auto"/>
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
-    <Grid Margin="0,0,0,16">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Border Width="38" Height="38" CornerRadius="9" Background="{DynamicResource AccentBrush}" Margin="0,0,12,0" VerticalAlignment="Center">
-        <TextBlock Text="&#xE90F;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentTextBrush}" FontSize="18" Margin="0" HorizontalAlignment="Center"/>
-      </Border>
-      <StackPanel Grid.Column="1" VerticalAlignment="Center">
-        <TextBlock Text="Maestro" FontSize="22" FontWeight="SemiBold"/>
-        <TextBlock Text="Caja de herramientas: abre archivos, revisa resultados y diagnostica. La orquestación vive en Orca." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
-      </StackPanel>
-      <Border Grid.Column="2" VerticalAlignment="Center" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="12" Padding="10,3">
-        <TextBlock Name="VersionText" Foreground="{DynamicResource MutedBrush}" FontSize="12" AutomationProperties.Name="Versión de Maestro"/>
-      </Border>
-      <!-- Cierre visible: llama a Close(), así el manejo de comando en curso (Closing) sigue aplicando. -->
-      <Button Name="CloseWindow" Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center" Padding="12,6"
-              AutomationProperties.Name="Cerrar Maestro" ToolTip="Cerrar Maestro (Alt+F4). Si hay un comando en curso, primero pide detenerlo.">
-        <StackPanel Orientation="Horizontal">
-          <TextBlock Text="&#xE8BB;" Style="{StaticResource Icon}" FontSize="11" Margin="0,0,8,0"/>
-          <AccessText Text="_Cerrar"/>
-        </StackPanel>
-      </Button>
-    </Grid>
+    <TabControl Name="Pages" AutomationProperties.Name="Secciones de Maestro">
 
-    <TabControl Name="Pages" Grid.Row="1" AutomationProperties.Name="Secciones de Maestro">
-
-      <!-- Inicio: lo frecuente. Abrir/ver archivos primero. -->
+      <!-- Inicio: bienvenida que orienta. Un panel de mando grafito con un arco que enmarca el saludo, una acción
+           principal (Ver mis tareas) y dos secundarias; debajo, Recientes en tres filas discretas. Sin consola. -->
       <TabItem Name="HomeTab" AutomationProperties.Name="Inicio">
         <TabItem.Header>
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE80F;" Style="{StaticResource Icon}"/><AccessText Text="_Inicio" Style="{StaticResource NavLabel}"/></StackPanel>
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE80F;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><AccessText Text="_Inicio" Style="{StaticResource NavLabel}"/></StackPanel>
         </TabItem.Header>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8,0,4,0">
-          <StackPanel>
-            <Border Name="DropZone" Style="{StaticResource Card}" AllowDrop="True" Padding="0"
-                    AutomationProperties.Name="Zona para soltar un documento y verlo">
-              <Grid>
-                <Rectangle RadiusX="8" RadiusY="8" Margin="8" Stroke="{DynamicResource LineBrush}" StrokeThickness="1.5" StrokeDashArray="5 4"/>
-                <StackPanel Margin="30,24">
-                  <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                    <TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" FontSize="22" Foreground="{DynamicResource LinkBrush}"/>
-                    <TextBlock Text="Abrir y ver" Style="{StaticResource PageTitle}"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <!-- Toda la página acepta archivos soltados; el borde se ilumina mientras se arrastra. -->
+          <Border Name="DropZone" AllowDrop="True" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="20" Padding="2,0,8,8"
+                  AutomationProperties.Name="Inicio: suelta un documento en cualquier parte para verlo">
+            <StackPanel MaxWidth="1040" HorizontalAlignment="Stretch">
+              <Border Name="Hero" Background="{DynamicResource HeroBrush}" BorderBrush="{DynamicResource HeroLineBrush}" BorderThickness="1" CornerRadius="18"
+                      ClipToBounds="True" TextElement.Foreground="{DynamicResource HeroTextBrush}">
+                <Grid>
+                  <!-- Arco decorativo (r=200, 270°) a la derecha: nunca bajo el texto; en ventanas estrechas se oculta. -->
+                  <Grid Name="HeroArc" Width="460" Height="460" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-60,-70,-200"
+                        IsHitTestVisible="False" AutomationProperties.Name="">
+                    <Ellipse Margin="70" Fill="{DynamicResource ArcGlowBrush}"/>
+                    <Ellipse Margin="3" Stroke="{DynamicResource ArcDimBrush}" StrokeThickness="6" StrokeDashArray="0.2 3.6"/>
+                    <Path Data="M113.3,346.7 A165,165 0 1 1 346.7,346.7" Stroke="{DynamicResource ArcDimBrush}" StrokeThickness="1"/>
+                    <Path Name="HeroArcLine" Data="M88.6,371.4 A200,200 0 1 1 371.4,371.4" Stroke="{DynamicResource ArcBrush}" StrokeThickness="2"
+                          StrokeDashArray="472 472" StrokeDashOffset="0" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <Canvas>
+                      <Ellipse Name="HeroArcNode" Canvas.Left="365.4" Canvas.Top="365.4" Width="12" Height="12" Fill="{DynamicResource ArcBrush}"/>
+                    </Canvas>
+                  </Grid>
+                  <StackPanel Name="HeroBody" Margin="34,30,34,24" MaxWidth="560" HorizontalAlignment="Left">
+                    <TextBlock Name="HomeDate" FontFamily="{StaticResource MarkFont}" FontSize="12" Foreground="{DynamicResource HeroMutedBrush}"/>
+                    <TextBlock Name="HomeGreeting" Text="Hola" FontSize="34" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                    <TextBlock Name="HomeLead" FontSize="15" Foreground="{DynamicResource HeroMutedBrush}" TextWrapping="Wrap" Margin="0,8,0,24"
+                               Text="Empieza por lo que toca hacer. También puedes leer un documento o retomar un resultado."/>
+                    <WrapPanel Name="HomeTiles">
+                      <Button Name="GoAcademia" Style="{StaticResource HeroPrimary}" AutomationProperties.Name="Ver mis tareas en Academia" ToolTip="Tareas pendientes de Academia">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7BE;" Style="{StaticResource Icon}" FontSize="15" Margin="0,0,10,0"/><AccessText Text="Ver mis _tareas"/></StackPanel>
+                      </Button>
+                      <Button Name="OpenDocument" Style="{StaticResource HeroGhost}" AutomationProperties.Name="Abrir un documento" ToolTip="Ctrl+O. Markdown, LaTeX o PDF, dentro de Maestro. También puedes soltarlo en esta ventana.">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" FontSize="15" Margin="0,0,10,0"/><AccessText Text="Abrir un _documento"/></StackPanel>
+                      </Button>
+                      <Button Name="GoTools" Style="{StaticResource HeroGhost}" AutomationProperties.Name="Herramientas" ToolTip="Orca, diagnóstico y la tarea nativa">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" Style="{StaticResource Icon}" FontSize="15" Margin="0,0,10,0"/><TextBlock Text="Herramientas"/></StackPanel>
+                      </Button>
+                    </WrapPanel>
                   </StackPanel>
-                  <TextBlock Style="{StaticResource Note}" Text="Suelta aquí un .md, .tex, .pdf o la carpeta de un run. Maestro lo abre con su visor (maestro view)."/>
-                  <WrapPanel Margin="0,0,0,4">
-                    <Button Name="OpenDocument" Content="_Elegir archivo…" Style="{StaticResource PrimaryButton}"/>
-                    <Button Name="LatestResult" Content="Ver _último resultado" ToolTip="Abre response.md del run más reciente."/>
-                  </WrapPanel>
-                  <Label Content="… o _pega una ruta" Target="{Binding ElementName=ViewPathText}" Margin="0,6,0,0"/>
+                </Grid>
+              </Border>
+
+              <!-- Recientes: tres filas discretas. La lista completa vive en Resultados. -->
+              <Grid Margin="6,22,0,4">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="Recientes" Style="{StaticResource SectionTitle}"/>
+                <Button Name="GoRuns" Grid.Column="1" Style="{StaticResource QuietButton}" Margin="8,0,0,0" AutomationProperties.Name="Ver todos los resultados">
+                  <StackPanel Orientation="Horizontal"><TextBlock Text="Ver todo"/><TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="11" Margin="6,1,0,0"/></StackPanel>
+                </Button>
+              </Grid>
+              <ItemsControl Name="RecentList" Focusable="False" AutomationProperties.Name="Recientes">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+                      <Button Style="{StaticResource RowButton}" Padding="8,8" Tag="{Binding Directory}" ToolTip="{Binding Detail}"
+                              AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="Abre el resultado de este run">
+                        <Grid>
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                          <TextBlock Text="&#xE81C;" Style="{StaticResource Icon}" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
+                          <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                          <TextBlock Grid.Column="2" Text="{Binding When}" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                        </Grid>
+                      </Button>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Name="RecentEmpty" Style="{StaticResource Note}" Margin="6,6,0,0" Text="Nada todavía. Los resultados de tus tareas aparecerán aquí."/>
+
+              <!-- Ruta pegada y apertura con la app predeterminada: a un clic, fuera de la vista inicial. -->
+              <Button Name="ShowPathPanel" Style="{StaticResource QuietButton}" HorizontalAlignment="Left" Margin="0,10,0,4"
+                      AutomationProperties.Name="Pegar una ruta o un id de run">
+                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE71B;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><AccessText Text="_Pegar una ruta o un id de run"/></StackPanel>
+              </Button>
+              <Border Name="PathPanel" Style="{StaticResource Card}" Visibility="Collapsed">
+                <StackPanel>
+                  <Label Content="Ruta del documento, id o carpeta de run" Target="{Binding ElementName=ViewPathText}"/>
                   <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBox Name="ViewPathText" AutomationProperties.Name="Ruta del archivo o run a ver" ToolTip="Ruta de un documento, id de run o carpeta de run. Enter para ver."/>
-                    <Button Name="ViewPath" Grid.Column="1" Content="Ver" Margin="8,0,0,12"/>
+                    <Button Name="ViewPath" Grid.Column="1" Content="Ver" Style="{StaticResource PrimaryButton}" Margin="8,0,0,12"/>
                   </Grid>
                   <CheckBox Name="OpenDefault" Content="Abrir otros formatos (.docx, .html…) con la app predeterminada" ToolTip="Opción explícita --open-default."/>
                 </StackPanel>
-              </Grid>
+              </Border>
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- Academia: ruta propia. Monta New-MaestroAcademiaView (scripts\Maestro.Academia.Gui.ps1) cuando existe;
+           hasta entonces, este marcador dice la verdad: no hay conexión ni datos reales. -->
+      <TabItem Name="AcademiaTab" AutomationProperties.Name="Academia">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7BE;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><AccessText Text="Acade_mia" Style="{StaticResource NavLabel}"/></StackPanel>
+        </TabItem.Header>
+        <Border Name="AcademiaHost" Padding="2,0,8,0">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Name="AcademiaPlaceholder" MaxWidth="640" HorizontalAlignment="Left">
+              <TextBlock Text="Academia" Style="{StaticResource PageTitle}"/>
+              <Border HorizontalAlignment="Left" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="10,2" Margin="0,8,0,12">
+                <TextBlock Text="Vista pendiente de integrar" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+              </Border>
+              <TextBlock Style="{StaticResource Note}" Text="Aquí vivirá tu agenda académica con su propia vista. Todavía no está conectada a esta ventana: no se inicia sesión ni se muestra ningún dato real."/>
+              <TextBlock Name="AcademiaStatus" Style="{StaticResource Note}" Visibility="Collapsed"/>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Mientras tanto" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Style="{StaticResource Note}" Text="La agenda de ejemplo usa datos ficticios y no se conecta a ningún servicio. Se muestra en Actividad."/>
+                  <Button Name="OpenAcademia" Content="Ver agenda de ejemplo" HorizontalAlignment="Left" AutomationProperties.Name="Ver agenda de ejemplo de Academia, datos ficticios"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </TabItem>
+
+      <!-- Visor integrado: aloja New-MaestroDocumentView -Path <ruta absoluta> (scripts\Maestro.View.Gui.ps1).
+           Sin módulo o si falla, lo dice; abrir fuera de Maestro es siempre una acción explícita. -->
+      <TabItem Name="ViewerTab" AutomationProperties.Name="Visor">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><AccessText Text="Vi_sor" Style="{StaticResource NavLabel}"/></StackPanel>
+        </TabItem.Header>
+        <Grid Margin="2,0,8,0">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <DockPanel>
+            <Button Name="ViewerBack" Style="{StaticResource QuietButton}" Margin="-6,0,8,6" AutomationProperties.Name="Volver" ToolTip="Volver (Esc)">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72B;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="Volver"/></StackPanel>
+            </Button>
+            <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+              <!-- Ampliar deja el documento con todo el alto: sin navegación, encabezado ni Actividad. El documento no se recarga. -->
+              <Button Name="ViewerExpand" Margin="8,0,0,6" AutomationProperties.Name="Ampliar documento" ToolTip="Ampliar el documento (F11). Esc o F11 lo devuelven a su tamaño.">
+                <StackPanel Orientation="Horizontal"><TextBlock Name="ViewerExpandIcon" Text="&#xE740;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Name="ViewerExpandText" Text="Ampliar"/></StackPanel>
+              </Button>
+              <Button Name="ViewerChoose" Margin="8,0,0,6" AutomationProperties.Name="Elegir archivo" ToolTip="Elegir otro archivo para leer aquí">
+                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" FontSize="12"/><TextBlock Text="Elegir archivo…" Margin="8,0,0,0" Visibility="{DynamicResource ViewerLabelVisibility}"/></StackPanel>
+              </Button>
+              <Button Name="ViewerExternal" Margin="8,0,0,6" AutomationProperties.Name="Abrir fuera de Maestro" ToolTip="Abre el archivo con el visor externo (maestro view). Solo al pulsarlo.">
+                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" FontSize="12"/><TextBlock Text="Abrir fuera de Maestro" Margin="8,0,0,0" Visibility="{DynamicResource ViewerLabelVisibility}"/></StackPanel>
+              </Button>
+            </WrapPanel>
+            <!-- Con el encabezado retirado (ventana baja o visor ampliado) el nombre del documento sigue a la vista aquí. -->
+            <TextBlock Name="ViewerInlineTitle" Text="{Binding Text, ElementName=ViewerTitle}" Visibility="Collapsed" FontWeight="SemiBold"
+                       VerticalAlignment="Center" Margin="0,0,0,6" TextTrimming="CharacterEllipsis"/>
+          </DockPanel>
+          <StackPanel Name="ViewerHeading" Grid.Row="1" Margin="0,0,0,10">
+            <TextBlock Name="ViewerTitle" Text="Visor" Style="{StaticResource PageTitle}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Name="ViewerPath" Text="Ningún documento abierto." FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+          <Border Name="DocumentHost" Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,4" Padding="0" ClipToBounds="True"
+                  AutomationProperties.Name="Documento">
+            <StackPanel Name="ViewerPlaceholder" Margin="24,20" MaxWidth="560" HorizontalAlignment="Left">
+              <TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" FontSize="28" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+              <TextBlock Name="ViewerMessage" TextWrapping="Wrap" Text="Abre un documento para leerlo aquí: Markdown (con diagramas Mermaid), LaTeX o PDF. También puedes soltarlo en Inicio."/>
+              <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0" Text="Si el visor integrado no puede mostrar un archivo, «Abrir fuera de Maestro» lo abre con tu visor externo. Nada se abre por sí solo."/>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <!-- Herramientas: lo que se busca cuando hace falta. Orca y el respaldo nativo viven aquí, no en la portada. -->
+      <TabItem Name="ToolsTab" AutomationProperties.Name="Herramientas">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><AccessText Text="_Herramientas" Style="{StaticResource NavLabel}"/></StackPanel>
+        </TabItem.Header>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="2,0,8,0" Focusable="False">
+          <StackPanel MaxWidth="920" HorizontalAlignment="Stretch">
+            <TextBlock Text="Herramientas" Style="{StaticResource PageTitle}"/>
+            <TextBlock Style="{StaticResource Note}" Margin="0,4,0,16" Text="Para cuando las necesites. Nada de esto se ejecuta solo."/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A5;" Style="{StaticResource Icon}" Foreground="{DynamicResource LinkBrush}"/><TextBlock Text="Ver archivo" Style="{StaticResource CardTitle}" Margin="0"/></StackPanel>
+                <TextBlock Style="{StaticResource Note}" Margin="0,8,0,12" Text="Lee un documento dentro de Maestro, sin abrir el navegador."/>
+                <Button Name="ToolsOpenDocument" Content="_Elegir archivo…" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"/>
+              </StackPanel>
             </Border>
 
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" Foreground="{DynamicResource LinkBrush}"/><TextBlock Text="Orquestar en Orca" Style="{StaticResource CardTitle}" Margin="0"/></StackPanel>
                 <TextBlock Style="{StaticResource Note}" Margin="0,8,0,10" Text="Orca coordina agentes, worktrees y terminales. Maestro abre Orca y selecciona el checkout; las tareas se inician desde Orca."/>
-                <Label Content="Repo_sitorio" Target="{Binding ElementName=OrcaRepoText}"/>
+                <Label Content="Re_positorio" Target="{Binding ElementName=OrcaRepoText}"/>
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <TextBox Name="OrcaRepoText"
@@ -332,35 +723,34 @@
               </StackPanel>
             </Border>
 
-            <UniformGrid Columns="2">
-              <Border Style="{StaticResource Card}" Margin="0,0,7,14">
-                <StackPanel>
-                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}"/><TextBlock Text="Resultados" Style="{StaticResource CardTitle}" Margin="0"/></StackPanel>
-                  <TextBlock Name="LatestText" Style="{StaticResource Note}" Margin="0,8,0,12" Text="Todavía no hay runs."/>
-                  <Button Name="GoRuns" Content="Explorar resultados →" Style="{StaticResource QuietButton}" HorizontalAlignment="Left"/>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource Card}" Margin="7,0,0,14">
-                <StackPanel>
-                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}"/><TextBlock Text="Diagnóstico" Style="{StaticResource CardTitle}" Margin="0"/></StackPanel>
-                  <TextBlock Style="{StaticResource Note}" Margin="0,8,0,12" Text="Cuota de los drivers y salud del entorno. El sandbox usa una prueba aislada y puede llamar al driver."/>
-                  <WrapPanel><Button Name="ShowLimits" Content="Consultar límites"/><Button Name="RunDoctor" Content="Ejecutar diagnóstico"/><Button Name="ProbeSandbox" Content="Comprobar sandbox"/></WrapPanel>
-                </StackPanel>
-              </Border>
-            </UniformGrid>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}"/><TextBlock Text="Diagnóstico" Style="{StaticResource CardTitle}" Margin="0"/></StackPanel>
+                <TextBlock Style="{StaticResource Note}" Margin="0,8,0,12" Text="Cuota de los drivers y salud del entorno. El sandbox usa una prueba aislada y puede llamar al driver."/>
+                <WrapPanel><Button Name="ShowLimits" Content="Consultar límites"/><Button Name="RunDoctor" Content="Ejecutar diagnóstico"/><Button Name="ProbeSandbox" Content="Comprobar sandbox"/></WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE943;" Style="{StaticResource Icon}"/><TextBlock Text="Tarea nativa" Style="{StaticResource CardTitle}" Margin="0"/></StackPanel>
+                <TextBlock Style="{StaticResource Note}" Margin="0,8,0,12" Text="Respaldo sin Orca: una tarea suelta con el núcleo de Maestro (driver, rol y adjuntos)."/>
+                <Button Name="GoNative" Content="Abrir tarea _nativa" HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>
 
       <TabItem Name="RunsTab" AutomationProperties.Name="Resultados">
         <TabItem.Header>
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}"/><AccessText Text="_Resultados" Style="{StaticResource NavLabel}"/></StackPanel>
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FD;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><AccessText Text="_Resultados" Style="{StaticResource NavLabel}"/></StackPanel>
         </TabItem.Header>
-        <Border Style="{StaticResource Card}" Margin="8,0,4,0">
+        <Border Style="{StaticResource Card}" Margin="2,0,8,0">
           <Grid>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Grid Margin="0,0,0,12">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="240"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*" MaxWidth="240"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <TextBlock Text="Resultados" Style="{StaticResource PageTitle}" VerticalAlignment="Center"/>
               <TextBox Name="RunsFilter" Grid.Column="1" Margin="0" AutomationProperties.Name="Filtrar runs" ToolTip="Filtra por id, repositorio, rol, driver, estado o tarea."/>
               <TextBlock Grid.Column="1" Text="Filtrar…" Foreground="{DynamicResource MutedBrush}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
@@ -398,11 +788,11 @@
         </Border>
       </TabItem>
 
-      <TabItem Name="SettingsTab" AutomationProperties.Name="Ajustes">
+      <TabItem Name="SettingsTab" AutomationProperties.Name="Ajustes" DockPanel.Dock="Right" ToolTipService.IsEnabled="True">
         <TabItem.Header>
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource Icon}"/><AccessText Text="_Ajustes" Style="{StaticResource NavLabel}"/></StackPanel>
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><AccessText Text="_Ajustes" MaxWidth="0"/></StackPanel>
         </TabItem.Header>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8,0,4,0">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="2,0,8,0" Focusable="False">
           <StackPanel>
             <Border Style="{StaticResource Card}">
               <StackPanel MaxWidth="680" HorizontalAlignment="Left">
@@ -444,17 +834,23 @@
           </StackPanel>
         </ScrollViewer>
       </TabItem>
-      <!-- Respaldo: el orquestador nativo se conserva completo, separado del flujo principal (Orca). -->
-      <TabItem Name="NativeTab" AutomationProperties.Name="Tarea nativa, respaldo sin Orca" Margin="0,28,0,0">
+
+      <!-- Respaldo: el orquestador nativo se conserva completo. Fuera de la barra lateral; se llega desde Herramientas. -->
+      <TabItem Name="NativeTab" AutomationProperties.Name="Tarea nativa, respaldo sin Orca" Visibility="Collapsed">
         <TabItem.Header>
-          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE943;" Style="{StaticResource Icon}"/><StackPanel><AccessText Text="Tarea _nativa" Style="{StaticResource NavLabel}"/><TextBlock Text="Respaldo sin Orca" FontSize="11" FontWeight="Normal"/></StackPanel></StackPanel>
+          <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE943;" Style="{StaticResource Icon}" Margin="0,0,8,0"/><AccessText Text="Tarea nativa" Style="{StaticResource NavLabel}"/></StackPanel>
         </TabItem.Header>
-        <Border Style="{StaticResource Card}" Margin="8,0,4,0" Padding="0">
+        <Grid Margin="2,0,8,0">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <Button Name="BackToTools" Style="{StaticResource QuietButton}" HorizontalAlignment="Left" Margin="-6,0,0,6" AutomationProperties.Name="Volver a Herramientas" ToolTip="Volver a Herramientas (Esc)">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72B;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/><TextBlock Text="Herramientas"/></StackPanel>
+          </Button>
+        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0" Padding="0">
           <Grid>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Border Background="{DynamicResource SoftBrush}" CornerRadius="10,10,0,0" Padding="18,10" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
               <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"
-                         Text="Respaldo. La orquestación principal es Orca (Inicio). Usa este formulario solo si Orca no está disponible o quieres una tarea suelta con el núcleo de Maestro."/>
+                         Text="Respaldo. La orquestación principal es Orca (Herramientas). Usa este formulario solo si Orca no está disponible o quieres una tarea suelta con el núcleo de Maestro."/>
             </Border>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="18,14" HorizontalScrollBarVisibility="Disabled">
               <StackPanel>
@@ -497,31 +893,83 @@
             </Border>
           </Grid>
         </Border>
+        </Grid>
       </TabItem>
 
     </TabControl>
 
-    <GridSplitter Grid.Row="2" Height="4" HorizontalAlignment="Stretch" VerticalAlignment="Center" Background="Transparent" ResizeDirection="Rows"
-                  AutomationProperties.Name="Redimensionar salida" Cursor="SizeNS"/>
-    <Border Grid.Row="3" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="14,10">
+    <!-- Marca en lo alto de la barra lateral. Tamaños fijos: la apertura solo cambia opacidad y RenderTransform, nunca el layout. -->
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,5,0,0" Visibility="{DynamicResource NavBarVisibility}">
+      <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource MarkTileBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+              VerticalAlignment="Center" AutomationProperties.Name="Logotipo de Maestro: una luciérnaga cuyo farol es un cursor">
+        <Viewbox Margin="3">
+          <Canvas Width="24" Height="24">
+            <Ellipse Name="IntroGlow" Canvas.Left="3" Canvas.Top="8.8" Width="18" Height="18" Fill="{DynamicResource MarkGlowBrush}" RenderTransformOrigin="0.5,0.5">
+              <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Path Data="{StaticResource Mark.Wings}" Fill="{DynamicResource MarkWingBrush}"/>
+            <Path Data="{StaticResource Mark.Antennae}" Stroke="{DynamicResource MarkInkBrush}" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Path Data="{StaticResource Mark.Body}" Fill="{DynamicResource MarkInkBrush}"/>
+            <Path Data="{StaticResource Mark.Lantern}" Fill="{DynamicResource MarkWingBrush}" Opacity="0.35"/>
+            <Path Name="IntroLantern" Data="{StaticResource Mark.Lantern}" Fill="{DynamicResource MarkLightBrush}"/>
+          </Canvas>
+        </Viewbox>
+      </Border>
+      <StackPanel Name="Wordmark" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="{DynamicResource NavLabelVisibility}">
+        <Grid HorizontalAlignment="Left" AutomationProperties.Name="Maestro">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="maestro" FontFamily="{StaticResource MarkFont}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <Rectangle Name="IntroCursor" Width="9" Height="18" Margin="3,2,0,0" VerticalAlignment="Center" Fill="{DynamicResource LinkBrush}" RenderTransformOrigin="0.5,1">
+              <Rectangle.RenderTransform><ScaleTransform/></Rectangle.RenderTransform>
+            </Rectangle>
+          </StackPanel>
+          <Rectangle Name="IntroTrail" Height="2" VerticalAlignment="Bottom" Fill="{DynamicResource LinkBrush}" Opacity="0" RenderTransformOrigin="0,0.5" IsHitTestVisible="False">
+            <Rectangle.RenderTransform><ScaleTransform/></Rectangle.RenderTransform>
+          </Rectangle>
+        </Grid>
+        <TextBlock Name="VersionText" Foreground="{DynamicResource MutedBrush}" FontSize="11" AutomationProperties.Name="Versión de Maestro"/>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Actividad: la salida de los comandos aparece solo cuando hay algo que leer y se oculta con un clic. -->
+    <GridSplitter Name="ActivitySplitter" Grid.Row="1" Height="10" HorizontalAlignment="Stretch" VerticalAlignment="Center" Background="Transparent" ResizeDirection="Rows"
+                  ResizeBehavior="PreviousAndNext" AutomationProperties.Name="Redimensionar actividad" Cursor="SizeNS" Visibility="Collapsed"/>
+    <Border Name="ActivityPanel" Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="14,8,8,10"
+            Visibility="Collapsed">
       <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <DockPanel Margin="0,0,0,6">
-          <Button Name="CopyOutput" Content="Copiar salida" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Padding="8,2" MinHeight="26" Margin="12,0,0,0"/>
+        <DockPanel Margin="0,0,0,4">
+          <Button Name="HideActivity" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Padding="8,2" MinHeight="26" Margin="4,0,0,0" AutomationProperties.Name="Ocultar actividad" ToolTip="Ocultar actividad">
+            <TextBlock Text="&#xE70D;" Style="{StaticResource Icon}" FontSize="11" Margin="0"/>
+          </Button>
+          <Button Name="CopyOutput" Content="Copiar" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Padding="8,2" MinHeight="26" Margin="12,0,0,0" AutomationProperties.Name="Copiar salida"/>
           <TextBlock Text="&#xE756;" Style="{StaticResource Icon}" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/>
-          <TextBlock Text="Salida" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+          <TextBlock Text="Actividad" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
         </DockPanel>
         <TextBox Name="OutputText" Grid.Row="1" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12" TextWrapping="Wrap" BorderThickness="0"
                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0" Margin="0" VerticalContentAlignment="Top"
-                 AutomationProperties.Name="Salida de Maestro" Text="Todo listo. Suelta un archivo para verlo o elige un resultado."/>
+                 AutomationProperties.Name="Salida de Maestro" Text="Aquí aparece lo que devuelven los comandos."/>
       </Grid>
     </Border>
-    <Grid Grid.Row="4" Margin="2,10,0,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="120"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+
+    <Grid Grid.Row="3" Margin="2,8,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <TextBlock Name="StatusText" Text="Listo" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/>
-      <ProgressBar Name="BusyProgress" Grid.Column="1" Height="4" VerticalAlignment="Center" IsIndeterminate="True" Visibility="Collapsed"
+      <ProgressBar Name="BusyProgress" Grid.Column="1" Width="96" Height="4" Margin="12,0,0,0" VerticalAlignment="Center" IsIndeterminate="True" Visibility="Collapsed"
                    Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource HoverBrush}" BorderThickness="0" AutomationProperties.Name="Comando en curso"/>
       <Button Name="CancelCommand" Grid.Column="2" Content="Detener" Visibility="Collapsed" Margin="12,0,0,0" MinHeight="30" Padding="12,4" ToolTip="Detiene el comando en curso y sus procesos hijos."/>
+      <Button Name="ToggleActivity" Grid.Column="3" Style="{StaticResource QuietButton}" Margin="8,0,0,0" MinHeight="30" Padding="8,4"
+              AutomationProperties.Name="Mostrar u ocultar actividad" ToolTip="Salida de los comandos (Ctrl+J)">
+        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE756;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,6,0"/><TextBlock Text="Actividad"/></StackPanel>
+      </Button>
+      <!-- Cierre visible: llama a Close(), así el manejo de comando en curso (Closing) sigue aplicando. -->
+      <Button Name="CloseWindow" Grid.Column="4" Margin="8,0,0,0" MinHeight="30" Padding="10,4"
+              AutomationProperties.Name="Cerrar Maestro" ToolTip="Cerrar Maestro (Alt+F4). Si hay un comando en curso, primero pide detenerlo.">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="&#xE8BB;" Style="{StaticResource Icon}" FontSize="10" Margin="0,0,8,0"/>
+          <AccessText Text="_Cerrar"/>
+        </StackPanel>
+      </Button>
     </Grid>
   </Grid>
   </Border>

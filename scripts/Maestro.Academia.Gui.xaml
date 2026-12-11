@@ -1,0 +1,346 @@
+﻿<ScrollViewer xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              x:Name="AcademiaView" Language="es-NI"
+              AutomationProperties.Name="Academia" VerticalScrollBarVisibility="Auto"
+              HorizontalScrollBarVisibility="Disabled" Focusable="True"
+              KeyboardNavigation.TabNavigation="Continue"
+              TextElement.Foreground="{DynamicResource TextBrush}">
+  <!-- Colores y estilos base (Button, PrimaryButton, TextBox...) vienen del anfitrión por DynamicResource:
+       la vista sigue el tema claro, oscuro o de alto contraste sin código propio. -->
+  <ScrollViewer.Resources>
+    <Style x:Key="AcademiaHeading" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+      <Setter Property="Margin" Value="0,18,0,6"/>
+    </Style>
+    <Style x:Key="AcademiaNote" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+      <Setter Property="Margin" Value="0,0,0,8"/>
+    </Style>
+    <Style x:Key="Pane" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="14"/>
+    </Style>
+    <Style x:Key="AttendanceHeading" TargetType="Expander">
+      <Setter Property="Foreground" Value="{DynamicResource LinkBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+    <DataTemplate x:Key="AttendanceCourse">
+      <StackPanel TextElement.Foreground="{DynamicResource TextBrush}">
+        <TextBlock Text="{Binding Notice}" Style="{StaticResource AcademiaNote}"/>
+        <ItemsControl ItemsSource="{Binding Activities}" AutomationProperties.Name="Actividades de asistencia">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Margin="0,0,0,8">
+                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                <Button x:Name="OpenAttendance" Content="Ver mi asistencia en Moodle" HorizontalAlignment="Left"
+                        Margin="0,4,0,0" Foreground="{DynamicResource LinkBrush}"
+                        AutomationProperties.Name="{Binding Name, StringFormat='Ver mi asistencia en Moodle · {0}'}"/>
+                <TextBlock x:Name="NoAttendanceLink" Text="Enlace de Moodle no disponible."
+                           Style="{StaticResource AcademiaNote}" Visibility="Collapsed"/>
+              </StackPanel>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding StudentUrl}" Value="{x:Null}">
+                  <Setter TargetName="OpenAttendance" Property="Visibility" Value="Collapsed"/>
+                  <Setter TargetName="NoAttendanceLink" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+    <Style TargetType="Label">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Padding" Value="0,0,0,3"/>
+    </Style>
+    <Style TargetType="PasswordBox">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="Padding" Value="6,4"/>
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <!-- Estado de entrega: forma y texto, nunca solo color. Lista para revisar = borrador local; Entregada = enviada en Moodle. -->
+    <Style x:Key="StateChip" TargetType="Border">
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="Padding" Value="8,1"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource MutedBrush}"/>
+      <Setter Property="TextElement.FontSize" Value="12"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Status}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding Status}" Value="ready">
+          <Setter Property="Background" Value="{DynamicResource SoftBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource LinkBrush}"/>
+          <Setter Property="TextElement.Foreground" Value="{DynamicResource LinkBrush}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <!-- Fila de tarea: barra luminosa a la izquierda al seleccionarla; anillo de foco aparte para no mover el contenido. -->
+    <Style x:Key="TaskRow" TargetType="ListBoxItem">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding Speech}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Grid Margin="0,0,0,4">
+              <Border x:Name="Fill" CornerRadius="10" Padding="16,11,12,11" Background="Transparent">
+                <ContentPresenter/>
+              </Border>
+              <Border x:Name="Bar" Width="3" HorizontalAlignment="Left" Margin="0,12" CornerRadius="2" Background="Transparent"/>
+              <Border x:Name="Ring" CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource TextBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fill" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Fill" Property="Background" Value="{DynamicResource SoftBrush}"/>
+                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource LinkBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Visibility" Value="Visible"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <DataTemplate x:Key="AcademiaTask">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+          <TextBlock Text="{Binding Course}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
+          <TextBlock x:Name="When" Text="{Binding DateText}" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
+        </StackPanel>
+        <Border Grid.Column="1" Style="{StaticResource StateChip}" Margin="10,0,0,0"><TextBlock Text="{Binding StateText}"/></Border>
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsToday}" Value="True">
+          <Setter TargetName="When" Property="Foreground" Value="{DynamicResource LinkBrush}"/>
+          <Setter TargetName="When" Property="FontWeight" Value="SemiBold"/>
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+  </ScrollViewer.Resources>
+
+  <StackPanel Margin="2,0,10,10">
+    <TextBlock Text="Academia" FontSize="26" FontWeight="SemiBold"/>
+    <TextBlock x:Name="AgendaSummary" FontSize="15" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" Visibility="Collapsed"/>
+    <TextBlock x:Name="Status" Text="Sin conexión a Moodle." TextWrapping="Wrap" Margin="0,6,0,10" Foreground="{DynamicResource MutedBrush}"
+               AutomationProperties.LiveSetting="Polite" Focusable="True" KeyboardNavigation.IsTabStop="False"/>
+    <ProgressBar x:Name="Loading" Height="4" Margin="0,0,0,10" Visibility="Collapsed" BorderThickness="0"
+                 Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource HoverBrush}"
+                 IsIndeterminate="True" AutomationProperties.Name="Conectando con Moodle"/>
+
+    <!-- Sin sesión: una explicación y dos salidas claras. -->
+    <Border x:Name="Welcome" Style="{StaticResource Pane}" Padding="24,22" MaxWidth="620" HorizontalAlignment="Left">
+      <StackPanel>
+        <TextBlock Text="&#xE7BE;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="26" Foreground="{DynamicResource LinkBrush}" AutomationProperties.Name=""/>
+        <TextBlock Text="Conecta Moodle para ver lo que toca hacer" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,6"/>
+        <TextBlock Style="{StaticResource AcademiaNote}" Margin="0,0,0,16"
+                   Text="Maestro lee tus tareas pendientes, con su fecha, curso y consigna. No entrega nada sin que lo pidas. La demo usa datos ficticios y no se conecta a ningún servicio."/>
+        <WrapPanel>
+          <Button x:Name="OpenConnection" Content="_Conectar Moodle" Style="{DynamicResource PrimaryButton}" HorizontalAlignment="Left"/>
+          <Button x:Name="ShowDemo" Content="Ver _demo" HorizontalAlignment="Left"/>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <Border x:Name="Connection" Style="{StaticResource Pane}" Padding="24,20" MaxWidth="560" HorizontalAlignment="Left" Visibility="Collapsed">
+      <StackPanel>
+        <StackPanel x:Name="DirectLogin">
+          <Label Content="_Sitio de Moodle" Target="{Binding ElementName=Site}"/>
+          <TextBlock x:Name="SiteHelp" Style="{StaticResource AcademiaNote}"
+                     Text="Escribe la dirección HTTPS oficial que usas para abrir Moodle, por ejemplo https://moodle.example.test/campus."/>
+          <TextBox x:Name="Site" AutomationProperties.HelpText="{Binding Text, ElementName=SiteHelp}"/>
+          <Label Content="_Usuario" Target="{Binding ElementName=Username}"/>
+          <TextBox x:Name="Username"/>
+          <Label Content="_Contraseña" Target="{Binding ElementName=Password}"/>
+          <PasswordBox x:Name="Password" MinHeight="34" Margin="0,0,0,12"
+                       AutomationProperties.HelpText="Contraseña de tu cuenta de Moodle. Solo se envía al sitio indicado si permite el inicio directo."/>
+        </StackPanel>
+        <StackPanel x:Name="AdvancedLogin" Visibility="Collapsed">
+          <Label Content="_Endpoint HTTPS" Target="{Binding ElementName=Endpoint}"/>
+          <TextBlock x:Name="EndpointHelp" Style="{StaticResource AcademiaNote}"
+                     Text="Pide a soporte la URL oficial del servicio web de Moodle. Debe terminar en /webservice/rest/server.php y venir sin parámetros."/>
+          <TextBox x:Name="Endpoint" AutomationProperties.HelpText="{Binding Text, ElementName=EndpointHelp}"/>
+          <Label Content="_Token de Moodle" Target="{Binding ElementName=Token}"/>
+          <TextBlock x:Name="TokenHelp" Style="{StaticResource AcademiaNote}"
+                     Text="El token es una clave de acceso al servicio web de Moodle. Es distinto de tu contraseña institucional. Pide a soporte un token con permiso de lectura de tareas."/>
+          <PasswordBox x:Name="Token" MinHeight="34" Margin="0,0,0,12"
+                       AutomationProperties.HelpText="{Binding Text, ElementName=TokenHelp}"/>
+        </StackPanel>
+        <CheckBox x:Name="Remember" MinHeight="28">
+          <TextBlock Text="Recordar sesión en este equipo" TextWrapping="Wrap"/>
+        </CheckBox>
+        <TextBlock x:Name="RememberHelp" Style="{StaticResource AcademiaNote}"/>
+        <Button x:Name="Consult" Content="_Iniciar sesión" IsDefault="True" Style="{DynamicResource PrimaryButton}" HorizontalAlignment="Left"/>
+        <CheckBox x:Name="Advanced" MinHeight="28">
+          <TextBlock Text="Acceso avanzado con token" TextWrapping="Wrap"/>
+        </CheckBox>
+      </StackPanel>
+    </Border>
+
+    <!-- Agenda: pendientes ordenados a la izquierda, detalle amplio a la derecha. Por debajo de 700 px el detalle baja. -->
+    <StackPanel x:Name="Agenda" Visibility="Collapsed">
+      <Grid x:Name="AgendaGrid">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="2*" MinWidth="0"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Border x:Name="TaskPane" Style="{StaticResource Pane}" Padding="8,10,8,6" VerticalAlignment="Top">
+          <StackPanel>
+            <TextBlock Text="Por hacer" Style="{StaticResource AcademiaHeading}" Margin="10,2,0,8"/>
+            <!-- Sin ScrollViewer propio: desplaza la página entera y la rueda nunca queda atrapada. -->
+            <ListBox x:Name="TaskList" ItemTemplate="{StaticResource AcademiaTask}" ItemContainerStyle="{StaticResource TaskRow}"
+                     Background="Transparent" BorderThickness="0" AutomationProperties.Name="Tareas por hacer, ordenadas por vencimiento"
+                     KeyboardNavigation.TabNavigation="Once">
+              <ListBox.Template>
+                <ControlTemplate TargetType="ListBox"><ItemsPresenter/></ControlTemplate>
+              </ListBox.Template>
+            </ListBox>
+            <TextBlock x:Name="EmptyTasks" Style="{StaticResource AcademiaNote}" Margin="10,0,10,10" Visibility="Collapsed"
+                       Text="No tienes tareas pendientes con vencimiento. Cuando aparezca una, la verás aquí primero."/>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="DetailPane" Grid.Column="1" Style="{StaticResource Pane}" Padding="26,22" Margin="14,0,0,0" VerticalAlignment="Top"
+                AutomationProperties.Name="Detalle de la tarea">
+          <Grid>
+            <TextBlock x:Name="DetailEmpty" Style="{StaticResource AcademiaNote}" Text="Elige una tarea para ver su consigna, adjuntos y acciones."/>
+            <StackPanel x:Name="DetailContent" Visibility="Collapsed">
+              <TextBlock x:Name="DetailCourse" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource LinkBrush}" TextWrapping="Wrap"/>
+              <TextBlock x:Name="DetailTitle" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,10"/>
+              <WrapPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
+                  <TextBlock Text="&#xE787;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource MutedBrush}"/>
+                  <TextBlock x:Name="DetailDue" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Border x:Name="DetailState" Style="{StaticResource StateChip}" Margin="0,1,0,6"><TextBlock Text="{Binding StateText}"/></Border>
+              </WrapPanel>
+              <TextBlock x:Name="DetailStateNote" Style="{StaticResource AcademiaNote}" FontSize="12" Margin="0,0,0,0"/>
+
+              <TextBlock Text="Consigna" Style="{StaticResource AcademiaHeading}"/>
+              <!-- Texto seleccionable y legible con teclado; el lector de pantalla lo anuncia como campo de solo lectura. -->
+              <TextBox x:Name="DetailBody" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" Padding="0"
+                       Margin="0" FontSize="15" VerticalContentAlignment="Top" AutomationProperties.Name="Consigna de la tarea"/>
+
+              <TextBlock Text="Adjuntos del docente" Style="{StaticResource AcademiaHeading}"/>
+              <ItemsControl x:Name="DetailAttachments" Focusable="False" AutomationProperties.Name="Adjuntos del docente">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,0,0,6">
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE8A5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource LinkBrush}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="2" Text="{Binding Size}" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock x:Name="DetailNoAttachments" Style="{StaticResource AcademiaNote}"/>
+              <StackPanel x:Name="Submission" Visibility="Collapsed">
+                <TextBlock x:Name="SubmissionHeading" Style="{StaticResource AcademiaHeading}"/>
+                <TextBlock x:Name="SubmissionText" TextWrapping="Wrap"/>
+                <ItemsControl x:Name="SubmissionFiles" AutomationProperties.Name="Archivos de la entrega">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                          <TextBlock Text="{Binding DownloadMessage}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                        </StackPanel>
+                        <Button x:Name="DownloadSubmissionFile" Grid.Column="1" Content="Descargar" IsEnabled="{Binding CanDownload}" VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Descargar {0}'}"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+
+              <!-- Acciones separadas: ninguna hace las otras. Se activan solo con sesión real y detalle verificado por Moodle. -->
+              <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,14,0,0">
+                <StackPanel>
+                  <WrapPanel>
+                    <Button x:Name="DownloadAction" AutomationProperties.Name="Descargar adjuntos">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="Descargar adjuntos"/></StackPanel>
+                    </Button>
+                    <Button x:Name="PrepareAction" Style="{DynamicResource PrimaryButton}" AutomationProperties.Name="Preparar entrega">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="Preparar entrega"/></StackPanel>
+                    </Button>
+                    <!-- Solo aparece cuando Moodle confirma un borrador listo para envío final. -->
+                    <Button x:Name="SubmitAction" Style="{DynamicResource PrimaryButton}" Visibility="Collapsed" AutomationProperties.Name="Enviar borrador para calificación">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE724;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="Enviar borrador"/></StackPanel>
+                    </Button>
+                    <Button x:Name="DelegateAction" AutomationProperties.Name="Delegar tarea">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE716;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="Delegar"/></StackPanel>
+                    </Button>
+                    <Button x:Name="OpenActivityAction" Visibility="Collapsed" Content="Abrir actividad en Moodle"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="ActionsHelp" Style="{StaticResource AcademiaNote}" FontSize="12" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <Border Style="{StaticResource Pane}" Padding="12,6" Margin="0,14,0,0">
+        <Expander x:Name="Attendance" Style="{StaticResource AttendanceHeading}" AutomationProperties.Name="Asistencia">
+          <Expander.Header><TextBlock Text="Asistencia" Padding="0,4"/></Expander.Header>
+          <StackPanel Margin="0,8,0,0" TextElement.FontWeight="Normal">
+            <Label Content="_Curso" Target="{Binding ElementName=AttendanceCourseChoice}"/>
+            <Grid Margin="0,0,0,8">
+              <ComboBox x:Name="AttendanceCourseChoice" AutomationProperties.Name="Curso" AutomationProperties.HelpText="Selecciona un curso"
+                        Margin="0" MaxDropDownHeight="180" TextSearch.TextPath="Name">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Text="Selecciona un curso" IsHitTestVisible="False"
+                         Margin="10,0,30,0" VerticalAlignment="Center">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding SelectedIndex, ElementName=AttendanceCourseChoice}" Value="-1">
+                        <Setter Property="Visibility" Value="Visible"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Grid>
+            <TextBlock x:Name="AttendanceUnavailable" Style="{StaticResource AcademiaNote}"
+                       Text="Asistencia no disponible mediante la conexión actual."/>
+            <ScrollViewer x:Name="AttendanceScroll" MaxHeight="220" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Focusable="False">
+              <ContentControl x:Name="AttendanceSelection" ContentTemplate="{StaticResource AttendanceCourse}"/>
+            </ScrollViewer>
+          </StackPanel>
+        </Expander>
+      </Border>
+    </StackPanel>
+    <Button x:Name="Back" Content="_Volver" HorizontalAlignment="Left" Margin="0,14,0,0" Visibility="Collapsed"/>
+  </StackPanel>
+</ScrollViewer>

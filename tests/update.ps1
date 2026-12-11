@@ -387,6 +387,30 @@ Actualizacion cancelada. No se modifico nada.
     Check 'doctor avisa sin convertir la red en XX' ($doctor.Code -eq $expectedExit -and -not $badUpdateError -and $readinessSummary) $doctor.Out
     $usage = Invoke-Maestro $other @('update', '--repo', 'C:\otro')
     Check 'cli rechaza --repo' ($usage.Code -eq 2 -and $usage.Out -match 'no acepta') $usage.Out
+
+    # Instalacion real (copia del HEAD): cambiar el driver con el editor de config no ensucia Git ni frena update.
+    $prefOrigin = New-TempDir 'pref-origin'; $prefClone = New-TempDir 'pref-clone'; $prefLocal = New-TempDir 'pref-local'
+    & git clone -q $Root $prefOrigin; & git clone -q $prefOrigin $prefClone
+    $prefEntry = Join-Path $prefClone 'scripts\maestro.ps1'
+    $savedLocal = $env:LOCALAPPDATA
+    try {
+        $env:LOCALAPPDATA = $prefLocal
+        # El mismo editor que usan GUI y TUI al pulsar Guardar, con el codigo del clon instalado.
+        $prefSave = (& powershell.exe -NoProfile -Command ". '$(Join-Path $prefClone 'tests\TestSupport.ps1')'; Set-MaestroConfigValues (Get-MaestroUserConfigPath) @{ 'driver.default' = 'claude' }" 2>&1 | Out-String)
+        $prefStatus = (& git -C $prefClone status --porcelain | Out-String).Trim()
+        $prefShow = (& powershell.exe -NoProfile -File $prefEntry config show 2>&1 | Out-String)
+        $parts = $declaredVersion.Split('.'); $next = "$($parts[0]).$($parts[1]).$([int]$parts[2] + 1)"
+        $originEntry = Join-Path $prefOrigin 'scripts\maestro.ps1'
+        [IO.File]::WriteAllText($originEntry, ([IO.File]::ReadAllText($originEntry) -replace "MaestroVersion = '[^']+'", "MaestroVersion = '$next'"), (New-Object Text.UTF8Encoding $false))
+        Git-C $prefOrigin @('commit', '-q', '-am', "pub $next")
+        Push-Location $prefClone
+        try { $prefUpdate = (& powershell.exe -NoProfile -File $prefEntry update --yes 2>&1 | Out-String); $prefUpdateCode = $LASTEXITCODE }
+        finally { Pop-Location }
+        $prefAfter = (& powershell.exe -NoProfile -File $prefEntry config show 2>&1 | Out-String)
+    }
+    finally { $env:LOCALAPPDATA = $savedLocal }
+    Check 'cambiar driver deja el checkout limpio' (-not $prefStatus -and $prefShow -match '(?m)^driver\s+claude' -and $prefShow -match '(?m)^driver\s+preferencias de usuario') ($prefSave + $prefStatus + $prefShow)
+    Check 'update funciona tras cambiar driver y conserva la preferencia' ($prefUpdateCode -eq 0 -and $prefUpdate -match "Maestro $([regex]::Escape($next))" -and (Disk-Version $prefClone) -eq $next -and $prefAfter -match '(?m)^driver\s+claude' -and -not (& git -C $prefClone status --porcelain | Out-String).Trim()) ($prefUpdate + $prefAfter)
 }
 finally {
     foreach ($dir in $script:temps) {

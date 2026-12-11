@@ -11,11 +11,11 @@
 
 ## Credenciales en la edición pública
 
-Maestro 0.8.0 funciona sin claves o tokens propios. El visor, la configuración y la ayuda son locales. `run` y `review` usan la sesión de Codex CLI o Claude Code cuando ejecutan una tarea. `limits` consulta la cuota de la sesión de Codex y remite a `/usage` en Claude Code. `orchestrate` usa Orca local y le pasa una lista de variables de sistema. `update` usa Git y la autenticación que Git tenga configurada si el remoto la requiere. La automatización de releases de GitHub usa el token que Actions genera para su ejecución.
+Maestro 0.8.0 funciona sin claves o tokens propios. El visor, la configuración y la ayuda son locales. `run` y `review` usan la sesión de Codex CLI o Claude Code cuando ejecutan una tarea. `limits` consulta la cuota de Codex y puede leer el resumen local generado por la línea de estado de Claude Code. `orchestrate` usa Orca local y le pasa una lista de variables de sistema. `update` usa Git y la autenticación que Git tenga configurada si el remoto la requiere. La automatización de releases de GitHub usa el token que Actions genera para su ejecución.
 
 La integración experimental con Academia queda fuera de esta edición. Arranca Maestro desde una sesión sin claves personales de integraciones. Los procesos nativos pueden heredar el entorno de esa sesión.
 
-Si se incorpora una integración que requiera un secreto, su proceso dedicado lo recibirá al arrancar mediante una variable de entorno de proceso. El adaptador leerá el valor al inicio y lo retirará del entorno antes de iniciar otros procesos. Cada hijo recibirá una lista explícita de variables y solo el proceso autorizado recibirá el secreto cuando lo necesite. El valor quedará fuera de los argumentos, archivos de configuración, estado del runtime, prompts y logs. Las pruebas usarán valores ficticios para verificar la ausencia del secreto en esos destinos y en el entorno de procesos ajenos a la integración.
+Academia usa HTTPS con el sitio que indiques. El acceso móvil pide la contraseña en la GUI y, si eliges recordar la sesión, guarda el token en el Administrador de credenciales de Windows para ese sitio y usuario. El token de la agenda clásica se introduce mediante una entrada oculta y queda vinculado a su endpoint. Da acceso únicamente a la cuenta autorizada por Moodle. [Configurar Academia](academia.md#conectar-tu-moodle).
 
 ## Implement en un worktree
 
@@ -77,4 +77,4 @@ El resultado se guarda en `<runtime>\cache\codex-probe.json`, ligado al hash de 
 
 El runtime vive fuera de la instalación y del repo objetivo. Si cae dentro del repo objetivo, o alguna carpeta de su ruta es una junction o un enlace simbólico, el run se detiene. Así Maestro puede trabajar sobre su propio código (self-hosting): el worktree, los logs y las capturas nunca entran al repo ni al patch.
 
-Las herramientas documentales tienen su propio modelo de seguridad (HTML sin contenido activo, LaTeX sin shell escape): ver [Herramientas documentales](document-tools.md#seguridad-y-matemáticas).
+Las herramientas documentales tienen su propio modelo de seguridad (HTML estático y LaTeX para documentos de confianza). [Herramientas documentales](document-tools.md).

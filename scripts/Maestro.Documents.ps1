@@ -31,7 +31,10 @@ function Open-MaestroDocument([string]$Path) {
     catch { throw "[!!] No pude abrir el documento con la aplicacion predeterminada: $Path" }
 }
 
-function ConvertTo-MaestroMarkdownPreview([string]$Path) {
+function ConvertTo-MaestroMarkdownPreview(
+    [string]$Path,
+    [string]$MermaidDirectory = (Join-Path $script:MaestroDocumentsDirectory 'vendor\mermaid')
+) {
     if (-not ('MaestroMarkdown' -as [type])) {
         $vendor = Join-Path $script:MaestroDocumentsDirectory 'vendor\markdig'
         $assemblies = @('System.Runtime.CompilerServices.Unsafe.dll', 'System.Numerics.Vectors.dll', 'System.Buffers.dll', 'System.Memory.dll', 'Markdig.dll')
@@ -44,19 +47,35 @@ function ConvertTo-MaestroMarkdownPreview([string]$Path) {
         Add-Type -Path (Join-Path $script:MaestroDocumentsDirectory 'Maestro.Markdown.cs') -ReferencedAssemblies $references
     }
     $preview = New-MaestroPreviewDirectory
-    $text = Read-MaestroText $Path
-    $body = [MaestroMarkdown]::Render($text, (Split-Path -Parent $Path), $preview)
+    $text = [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8)
+    $hasDiagrams = $false
+    $body = [MaestroMarkdown]::Render($text, (Split-Path -Parent $Path), $preview, [ref]$hasDiagrams)
     $title = [System.Net.WebUtility]::HtmlEncode([IO.Path]::GetFileName($Path))
+    $scripts = ''
+    $scriptPolicy = "'none'"
+    $imagePolicy = if ($hasDiagrams) { 'data:' } else { "'self'" }
+    $bundle = Join-Path $MermaidDirectory 'mermaid.min.js'
+    $bootstrap = Join-Path $script:MaestroDocumentsDirectory 'Maestro.Mermaid.js'
+    if ($hasDiagrams -and (Test-Path -LiteralPath $bundle -PathType Leaf) -and (Test-Path -LiteralPath $bootstrap -PathType Leaf)) {
+        Copy-Item -LiteralPath $bundle -Destination $preview
+        Copy-Item -LiteralPath $bootstrap -Destination $preview
+        $nonce = [guid]::NewGuid().ToString('N')
+        $scriptPolicy = "'nonce-$nonce'"
+        $scripts = "<script defer nonce=`"$nonce`" src=`"mermaid.min.js`"></script><script defer nonce=`"$nonce`" src=`"Maestro.Mermaid.js`"></script>"
+    }
     $html = @"
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src $scriptPolicy; img-src $imagePolicy; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>$title</title>
+$scripts
 <style>
 body{font:17px/1.65 system-ui,Segoe UI,sans-serif;color:#20242b;background:#fff;margin:2rem auto;padding:0 1.2rem;max-width:900px;overflow-wrap:anywhere}
 h1,h2,h3{line-height:1.25}a{color:#1754ae}a:focus-visible{outline:3px solid #1754ae}
 pre{overflow:auto;padding:1rem;background:#f3f5f7;border-radius:6px}code{font-family:Consolas,monospace;background:#f3f5f7}pre code{white-space:pre}
 table{display:block;overflow:auto;border-collapse:collapse}th,td{border:1px solid #bbc2cb;padding:.4rem .7rem}blockquote{border-left:4px solid #bbc2cb;margin-left:0;padding-left:1rem;color:#4b5563}img{max-width:100%;height:auto}
+.mermaid-diagram{margin:1rem 0;overflow:auto}.mermaid-diagram svg{display:block;height:auto;min-width:min(100%,28rem)}
 @media(prefers-color-scheme:dark){body{color:#e5e7eb;background:#181b20}a{color:#9fc5ff}pre,code{background:#252a32}blockquote{color:#bbc2cb}}
 </style></head><body><main>$body</main></body></html>
 "@
@@ -145,22 +164,32 @@ function ConvertTo-MaestroTexPreview([string]$Path, [string]$EngineName) {
     return $pdf
 }
 
-function Show-MaestroDocument([string]$Path, [string]$Engine, [bool]$OpenDefault) {
+function Get-MaestroDocumentExtension([string]$Path) {
     $extension = [IO.Path]::GetExtension($Path).ToLowerInvariant()
+    if ($extension -eq '.markdown') { return '.md' }
+    return $extension
+}
+
+function Get-MaestroDocumentTarget([string]$Path, [string]$Engine, [bool]$OpenDefault) {
+    $extension = Get-MaestroDocumentExtension $Path
     if ($Engine -and $extension -ne '.tex') { throw '[!!] --engine solo se aplica a archivos .tex.' }
     switch ($extension) {
-        '.md' { $target = ConvertTo-MaestroMarkdownPreview $Path }
-        '.tex' { $target = ConvertTo-MaestroTexPreview $Path $Engine }
-        '.pdf' { $target = $Path }
+        '.md' { return ConvertTo-MaestroMarkdownPreview $Path }
+        '.tex' { return ConvertTo-MaestroTexPreview $Path $Engine }
+        '.pdf' { return $Path }
         default {
             if (-not $OpenDefault) { throw "[!!] Maestro no tiene un visor para `"$extension`".`nPara abrirlo con su aplicacion predeterminada: maestro view `"$Path`" --open-default" }
             # A document fallback must never become an executable launcher.
             if ($extension -notin @('.docx', '.doc', '.odt', '.rtf', '.txt', '.csv', '.xlsx', '.xls', '.pptx', '.ppt')) {
                 throw "[!!] No permito abrir `"$extension`" desde view. Abre ese archivo manualmente."
             }
-            $target = $Path
+            return $Path
         }
     }
+}
+
+function Show-MaestroDocument([string]$Path, [string]$Engine, [bool]$OpenDefault) {
+    $target = Get-MaestroDocumentTarget $Path $Engine $OpenDefault
     Open-MaestroDocument $target
     Write-Output "Abriendo $([IO.Path]::GetFileName($Path))"
 }

@@ -18,7 +18,7 @@ Si Orca falta o falla, Maestro muestra el error y la opción `--native`, que abr
 
 ## GUI y TUI
 
-`maestro gui [--repo <ruta>]` abre la caja de herramientas de Windows (WPF, STA). Su Inicio abre documentos con `maestro view`, muestra el último resultado y abre Orca con el repositorio elegido. También da acceso a runs, respuestas, cambios, límites, diagnóstico, configuración, tema claro/oscuro, actualizaciones y, como respaldo, a la tarea nativa. `maestro` sin argumentos la abre desde una terminal interactiva.
+`maestro gui [--repo <ruta>]` abre la caja de herramientas de Windows (WPF, STA). Desde Inicio puedes abrir documentos en el visor, consultar el último resultado y abrir Orca con el repositorio elegido. Academia tiene su propia sección. También da acceso a runs, respuestas, cambios, límites, diagnóstico, configuración, tema claro/oscuro, actualizaciones y, como respaldo, a la tarea nativa. `maestro` sin argumentos la abre desde una terminal interactiva.
 
 `maestro tui` (alias `menu`; `--repo` elige el repositorio inicial) es el espacio de trabajo en la terminal, con cuatro pantallas:
 
@@ -30,6 +30,10 @@ Si Orca falta o falla, Maestro muestra el error y la opción `--native`, que abr
 | **Herramientas** | Límites, doctor, probe, actualizaciones, documentos y configuración |
 
 `1`–`4` cambian de pantalla, `Ctrl+E` ejecuta, `Ctrl+P` lanza una vista previa, `Ctrl+X` detiene y `?` muestra todos los atajos. Respuestas, revisiones y diffs se leen dentro de la terminal. Sin terminal interactiva (salida redirigida o CI) no lee teclas: lista los comandos y sale. `NO_COLOR` quita los colores y `MAESTRO_TUI_ASCII=1` usa bordes ASCII para fuentes sin dibujo de cajas.
+
+## Academia
+
+`maestro academia --demo` muestra la agenda ficticia. Para consultar una cuenta, conecta Moodle y guarda la sesión desde la GUI. `maestro academia --help` lista los comandos para pendientes, asistencia y la agenda clásica. [Guía de Academia](academia.md).
 
 ## Tareas nativas
 
@@ -83,7 +87,7 @@ maestro open <run-id> --select review
 
 ## Límites de uso
 
-`maestro limits` (alias `usage`) muestra el uso restante y los reinicios de Codex mediante `codex app-server --stdio` (`account/rateLimits/read`). No requiere repo ni crea runs. Claude no ofrece `/usage` en print mode: Maestro lo indica y orienta al comando interactivo `/usage`, sin lanzar una tarea de IA. `--verbose` muestra mecanismo y error, sin credenciales.
+`maestro limits` (alias `usage`) muestra el uso restante y los reinicios de Codex mediante `codex app-server --stdio` (`account/rateLimits/read`). No requiere repo ni crea runs. Para Claude Code, Maestro puede mostrar el resumen local de su línea de estado si la configuras con `scripts/Maestro.Limits.ClaudeStatusLine.ps1`. Si no hay un resumen vigente, consulta `/usage` desde Claude Code. `--verbose` muestra mecanismo y error, sin credenciales.
 
 ## Dónde quedan los runs
 

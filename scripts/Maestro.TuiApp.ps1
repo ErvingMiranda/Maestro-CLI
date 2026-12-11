@@ -40,12 +40,13 @@ $script:MaestroTuiChoices = @{
 
 function New-MaestroTuiApp([string]$EntryPoint, [string]$Version, [string]$Repo = '') {
     $configPath = Join-Path $Root 'config\maestro.yaml'
-    $settings = Get-MaestroSettings (ConvertFrom-MaestroArguments @('run')) $configPath
+    $userConfigPath = Get-MaestroUserConfigPath
+    $settings = Get-MaestroSettings (ConvertFrom-MaestroArguments @('run')) $configPath $userConfigPath
     # Adjuntos y capturas validan sus carpetas contra el runtime de estos settings.
     $script:MaestroSettings = $settings
     $repoPath = if ($Repo) { $Repo } else { [string]$settings.Repo }
     $app = @{
-        EntryPoint = $EntryPoint; Version = $Version; ConfigPath = $configPath; Settings = $settings
+        EntryPoint = $EntryPoint; Version = $Version; ConfigPath = $configPath; UserConfigPath = $userConfigPath; Settings = $settings
         Screen = 'home'; Overlay = $null; Reader = $null; Quit = $false; Dirty = $true
         Tick = [Diagnostics.Stopwatch]::StartNew(); LastSpin = 0; LastPoll = 0; Spin = 0
         Repo = $null; Agents = @(); Runs = @(); Visible = @(); RunList = @{ Index = 0; Top = 0 }; Filter = 'repo'; Details = @{}
@@ -560,14 +561,14 @@ function Save-MaestroTuiConfig([hashtable]$App) {
         'subagents.enabled' = $(if ($form.Subagents -eq 'activados') { 'true' } else { 'false' })
         'subagents.max_parallel' = $form.Parallel.Text; 'subagents.preferred' = $form.Preferred.Text
     }
-    try { Set-MaestroConfigValues $App.ConfigPath $values }
+    try { Set-MaestroConfigValues $App.UserConfigPath $values }
     catch { Set-MaestroTuiNotice $App $_.Exception.Message 'err'; return }
-    $App.Settings = Get-MaestroSettings (ConvertFrom-MaestroArguments @('run')) $App.ConfigPath
+    $App.Settings = Get-MaestroSettings (ConvertFrom-MaestroArguments @('run')) $App.ConfigPath $App.UserConfigPath
     $script:MaestroSettings = $App.Settings
     # Las próximas tareas parten de los nuevos valores, como en la GUI.
     $App.Task.Driver = $App.Settings.Driver; $App.Task.Effort = $App.Settings.Reasoning
     $App.Tools.UpdateChecked = $false
-    Set-MaestroTuiNotice $App 'Configuración guardada. config/maestro.yaml está versionado: maestro update se detiene hasta que confirmes o reviertas ese cambio.' 'ok'
+    Set-MaestroTuiNotice $App 'Configuración guardada en tus preferencias, fuera del repositorio.' 'ok'
 }
 
 # ---------------------------------------------------------------- teclado
